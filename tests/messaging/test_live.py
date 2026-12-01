@@ -114,7 +114,7 @@ def test_only_the_two_participants_hear_of_a_message(caplog):
             name: await opened(api)
             for name, api in (("seller", seller), ("buyer", buyer), ("intruder", intruder))
         }
-        await refused(socket(admin))  # administrators hold no socket
+        staff = await opened(admin)  # an administrator hears of support requests only
         await refused(socket())  # nor does a Visitor
         await refused(socket(cookie="x" * 43))
 
@@ -130,6 +130,7 @@ def test_only_the_two_participants_hear_of_a_message(caplog):
             )
             assert SECRET not in json.dumps(event)
         assert await sockets["intruder"].receive_nothing(0.3)
+        assert await staff.receive_nothing(0.2)
 
         # saved before it is announced, and a retry neither stores nor announces it again
         assert await Message.objects.acount() == 1
@@ -145,7 +146,7 @@ def test_only_the_two_participants_hear_of_a_message(caplog):
         for api, expected in ((buyer, 200), (seller, 200), (intruder, 404), (admin, 404)):
             got = await sync_to_async(api.read)(conversation, "/messages?after=1")
             assert got.status_code == expected
-        for ws in sockets.values():
+        for ws in (*sockets.values(), staff):
             await ws.disconnect()
         assert not consumers._open
 

@@ -23,6 +23,7 @@ class GovernanceConfig(AppConfig):
             "verification.approved",
             "verification.rejected",
             "verification.revoked",
+            "verification.opened",
         ):
             audit.register_action(action, {})
         # Empty payloads: the Agency reads the outcome and any reason on its status page.
@@ -68,9 +69,10 @@ class GovernanceConfig(AppConfig):
             audit.register_action(action, {"kind": closure.KINDS})
         notifications.register_kind(closure.REJECTED_NOTIFICATION, {})
         # Support requests (Story 10.9): never the message.
-        for action in ("support.submitted", "support.closed"):
+        for action in ("support.submitted", "support.opened", "support.replied", "support.closed"):
             audit.register_action(action, {})
         register_private_target("support_request", "The message of a support request")
         notifications.register_kind(support.CLOSED_NOTIFICATION, {})
+        notifications.register_kind(support.REPLIED_NOTIFICATION, {})
         audit.register_action("governance.account_erased", {})
         erasers.register("governance", erasure.erase_account_data)

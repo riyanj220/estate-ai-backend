@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from apps.governance import support
 from apps.governance.services import FieldsInvalid
+from apps.presentation.api import support_thread
 from apps.presentation.api.actors import get_actor
 from apps.presentation.api.authentication import SessionAuthentication
 from apps.presentation.api.bodies import exact_fields, field_errors
@@ -21,6 +22,7 @@ class SupportRequestSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=list(support.STATUSES))
     submitted_at = serializers.DateTimeField()
     closed_at = serializers.DateTimeField(allow_null=True)
+    unread_count = serializers.IntegerField(help_text="Replies not seen yet.")
 
 
 class OwnSupportSerializer(serializers.Serializer):
@@ -84,3 +86,19 @@ class SupportRequestDetailView(_OwnView):
     def get(self, request, request_id):
         row = support.own_request(get_actor(request), request_id)
         return Response(SupportRequestSerializer(row).data)
+
+
+class SupportThreadView(_OwnView):
+    @support_thread.THREAD_SCHEMA
+    def get(self, request, request_id):
+        return support_thread.read_thread(request, request_id)
+
+    @support_thread.REPLY_SCHEMA
+    def post(self, request, request_id):
+        return support_thread.send_reply(request, request_id)
+
+
+class SupportSeenView(_OwnView):
+    @support_thread.SEEN_SCHEMA
+    def post(self, request, request_id):
+        return support_thread.see(request, request_id)

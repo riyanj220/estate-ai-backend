@@ -163,7 +163,7 @@ def test_a_suspended_agency_reads_but_cannot_act(owner, agency, admin):
     assert not verified(agency)
 
 
-def test_the_queue_holds_no_private_detail_and_reading_needs_a_reason(owner, agency, admin):
+def test_the_queue_holds_no_private_detail_and_opening_a_request_is_audited(owner, agency, admin):
     submit(owner)
     page = admin.get(QUEUE)
     assert page.status_code == 200
@@ -179,19 +179,15 @@ def test_the_queue_holds_no_private_detail_and_reading_needs_a_reason(owner, age
     }
     assert "REG/2024-17" not in page.content.decode()
     read = f"{QUEUE}/{row['id']}/read"
-    assert call(admin, read, {}).status_code == 400
-    assert not AuditRecord.objects.filter(action="privacy.viewed").exists()
-    for _ in range(2):
-        response = call(admin, read, {"reason": WHY})
-        assert response.status_code == 200
+    assert not AuditRecord.objects.filter(action="verification.opened").exists()
+    response = admin.get(read)
+    assert response.status_code == 200 and response["Cache-Control"] == "no-store"
     assert response.json()["registration_number"] == "REG/2024-17"
     assert response.json()["note"] == "Hello"
-    records = AuditRecord.objects.filter(action="privacy.viewed")
-    assert [(r.target_type, str(r.target_id), r.reason) for r in records] == [
-        ("verification_request", row["id"], WHY)
-    ] * 2
-    assert admin.get(read).status_code == 405
-    missing = call(admin, f"{QUEUE}/{uuid.uuid4()}/read", {"reason": WHY})
+    (record,) = AuditRecord.objects.filter(action="verification.opened")
+    assert (record.target_type, str(record.target_id)) == ("verification_request", row["id"])
+    assert not AuditRecord.objects.filter(action="privacy.viewed").exists()
+    missing = admin.get(f"{QUEUE}/{uuid.uuid4()}/read")
     assert missing.status_code == 404
 
 
@@ -225,14 +221,19 @@ def test_approve_then_revoke_with_history_notices_and_public_flag(
     assert (own["status"], own["can_submit"]) == ("revoked", True)
     assert own["request"]["decision_reason"] == "Licence has lapsed"
 
-    history = call(admin, f"{QUEUE}/{request.id}/read", {"reason": WHY}).json()["history"]
+    history = admin.get(f"{QUEUE}/{request.id}/read").json()["history"]
     assert [h["action"] for h in history] == ["revoked", "approved"]
     assert all(h["by_account_id"] and h["at"] for h in history)
     assert sorted(
         AuditRecord.objects.filter(action__startswith="verification.").values_list(
             "action", flat=True
         )
-    ) == ["verification.approved", "verification.requested", "verification.revoked"]
+    ) == [
+        "verification.approved",
+        "verification.opened",
+        "verification.requested",
+        "verification.revoked",
+    ]
     assert sorted(
         Notification.objects.filter(account_id=agency.id).values_list("kind", "payload")
     ) == [("verification.approved", {}), ("verification.revoked", {})]

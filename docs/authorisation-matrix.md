@@ -87,10 +87,11 @@ whose permission is not explicit.
 | `/api/v1/admin/second-factor/enrolment` | POST | admin | `apps.presentation.adminapi.second_factor.SecondFactorStartView` |
 | `/api/v1/admin/support-requests` | GET | admin | `apps.presentation.adminapi.support.SupportQueueView` |
 | `/api/v1/admin/support-requests/<str:request_id>/close` | POST | admin | `apps.presentation.adminapi.support.SupportCloseView` |
-| `/api/v1/admin/support-requests/<str:request_id>/read` | POST | admin | `apps.presentation.adminapi.support.SupportReadView` |
+| `/api/v1/admin/support-requests/<str:request_id>/messages` | GET, POST | admin | `apps.presentation.adminapi.support.SupportThreadView` |
+| `/api/v1/admin/support-requests/<str:request_id>/seen` | POST | admin | `apps.presentation.adminapi.support.SupportSeenView` |
 | `/api/v1/admin/verification-requests` | GET | admin | `apps.presentation.adminapi.verification.VerificationQueueView` |
 | `/api/v1/admin/verification-requests/<str:request_id>/approve` | POST | admin | `apps.presentation.adminapi.verification.VerificationApproveView` |
-| `/api/v1/admin/verification-requests/<str:request_id>/read` | POST | admin | `apps.presentation.adminapi.verification.VerificationReadView` |
+| `/api/v1/admin/verification-requests/<str:request_id>/read` | GET | admin | `apps.presentation.adminapi.verification.VerificationReadView` |
 | `/api/v1/admin/verification-requests/<str:request_id>/reject` | POST | admin | `apps.presentation.adminapi.verification.VerificationRejectView` |
 | `/api/v1/admin/verification-requests/<str:request_id>/revoke` | POST | admin | `apps.presentation.adminapi.verification.VerificationRevokeView` |
 | `/api/v1/agencies/<str:agency_id>/logo` | GET, HEAD | public | `apps.presentation.api.profile_images.AgencyLogoView` |
@@ -149,6 +150,8 @@ whose permission is not explicit.
 | `/api/v1/me/reports/<str:report_id>` | GET | signed_in | `apps.presentation.api.reports.OwnReportView` |
 | `/api/v1/me/support-requests` | GET, POST | signed_in | `apps.presentation.api.support.SupportRequestsView` |
 | `/api/v1/me/support-requests/<str:request_id>` | GET | signed_in | `apps.presentation.api.support.SupportRequestDetailView` |
+| `/api/v1/me/support-requests/<str:request_id>/messages` | GET, POST | signed_in | `apps.presentation.api.support.SupportThreadView` |
+| `/api/v1/me/support-requests/<str:request_id>/seen` | POST | signed_in | `apps.presentation.api.support.SupportSeenView` |
 | `/api/v1/notifications` | GET | signed_in | `apps.presentation.api.notifications.NotificationListView` |
 | `/api/v1/notifications/<str:notification_id>/read` | POST | signed_in | `apps.presentation.api.notifications.MarkReadView` |
 | `/api/v1/notifications/read-all` | POST | signed_in | `apps.presentation.api.notifications.MarkAllReadView` |

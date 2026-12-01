@@ -3395,13 +3395,149 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
-  /api/v1/admin/support-requests/{request_id}/read:
+  /api/v1/admin/support-requests/{request_id}/messages:
+    get:
+      operationId: admin_support_requests_messages_retrieve
+      description: Another account's or an unknown id is `404 not_found`. Never cached.
+      summary: The messages of a support request, oldest first
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportThread'
+          description: The thread
+        '400':
+          description: Bad request or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying, when known.
+              schema:
+                type: integer
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
     post:
-      operationId: read_admin_support_request
-      description: Needs `X-CSRFToken`. Every read is audited with its reason. An
-        unknown id is `404 not_found`. Visitors get `401 unauthenticated`; signed-in
-        non-administrators get `404 not_found`. Never cached.
-      summary: Read one support request's message, with a recorded reason
+      operationId: admin_support_requests_messages_create
+      description: 'Needs `X-CSRFToken` and an `Idempotency-Key`, which is the client
+        message id: the same one again returns the saved message. A closed request
+        is `409 conflict`.'
+      summary: Reply in an open support request
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: request_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportReplyRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportMessage'
+          description: Saved
+        '400':
+          description: Bad request or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying, when known.
+              schema:
+                type: integer
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/admin/support-requests/{request_id}/seen:
+    post:
+      operationId: admin_support_requests_seen_create
+      description: Needs `X-CSRFToken`. The mark never goes back.
+      summary: Mark a support request as seen up to a message
       parameters:
       - in: path
         name: request_id
@@ -3414,17 +3550,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReasonedReadRequest'
+              $ref: '#/components/schemas/SupportSeenRequest'
         required: true
       security:
       - sessionCookie: []
       responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AdminSupportMessage'
-          description: The text
+        '204':
+          description: Marked
         '400':
           description: Bad request or validation error
           content:
@@ -3608,13 +3740,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/admin/verification-requests/{request_id}/read:
-    post:
+    get:
       operationId: read_admin_verification_request
-      description: 'Needs `X-CSRFToken`. A reasoned private read: `reason` (10 to
-        300 characters, one line, no contact details) is recorded in the audit trail.
-        Visitors get `401 unauthenticated`; signed-in non-administrators get `404
-        not_found`. Never cached.'
-      summary: Read one request's submitted details and history, with a reason
+      description: That an administrator opened it is audited. Visitors get `401 unauthenticated`;
+        signed-in non-administrators get `404 not_found`. Never cached.
+      summary: One request's submitted details and history
       parameters:
       - in: path
         name: request_id
@@ -3623,12 +3753,6 @@ paths:
         required: true
       tags:
       - admin
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ReasonedReadRequest'
-        required: true
       security:
       - sessionCookie: []
       responses:
@@ -8893,6 +9017,209 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/me/support-requests/{request_id}/messages:
+    get:
+      operationId: me_support_requests_messages_retrieve
+      description: Another account's or an unknown id is `404 not_found`. Never cached.
+      summary: The messages of a support request, oldest first
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - me
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportThread'
+          description: The thread
+        '400':
+          description: Bad request or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying, when known.
+              schema:
+                type: integer
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      operationId: me_support_requests_messages_create
+      description: 'Needs `X-CSRFToken` and an `Idempotency-Key`, which is the client
+        message id: the same one again returns the saved message. A closed request
+        is `409 conflict`.'
+      summary: Reply in an open support request
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: request_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportReplyRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportMessage'
+          description: Saved
+        '400':
+          description: Bad request or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying, when known.
+              schema:
+                type: integer
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/me/support-requests/{request_id}/seen:
+    post:
+      operationId: me_support_requests_seen_create
+      description: Needs `X-CSRFToken`. The mark never goes back.
+      summary: Mark a support request as seen up to a message
+      parameters:
+      - in: path
+        name: request_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportSeenRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '204':
+          description: Marked
+        '400':
+          description: Bad request or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying, when known.
+              schema:
+                type: integer
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/notifications:
     get:
       operationId: list_notifications
@@ -11470,51 +11797,6 @@ components:
       required:
       - email
       - password
-    AdminSupportMessage:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        category:
-          $ref: '#/components/schemas/SupportCategoryEnum'
-        status:
-          $ref: '#/components/schemas/SupportStatusEnum'
-        account_id:
-          type: string
-          format: uuid
-        account_type:
-          type: string
-          nullable: true
-        account_state:
-          type: string
-          nullable: true
-          description: '`email_unverified`, `active`, `suspended` or `deactivated`.'
-        masked_email:
-          type: string
-          nullable: true
-          description: Null once closed.
-        submitted_at:
-          type: string
-          format: date-time
-        closed_at:
-          type: string
-          format: date-time
-          nullable: true
-        message:
-          type: string
-          description: Private. Empty once erased.
-      required:
-      - account_id
-      - account_state
-      - account_type
-      - category
-      - closed_at
-      - id
-      - masked_email
-      - message
-      - status
-      - submitted_at
     AdminSupportQueue:
       type: object
       properties:
@@ -11563,6 +11845,13 @@ components:
           type: string
           format: date-time
           nullable: true
+        unread_count:
+          type: integer
+          description: Messages no administrator has seen.
+        last_message_at:
+          type: string
+          format: date-time
+          nullable: true
       required:
       - account_id
       - account_state
@@ -11570,9 +11859,11 @@ components:
       - category
       - closed_at
       - id
+      - last_message_at
       - masked_email
       - status
       - submitted_at
+      - unread_count
     Advertiser:
       type: object
       description: Who advertises the Listing (FR-39). Nothing else about the owner
@@ -17787,6 +18078,43 @@ components:
         * `decision` - decision
         * `technical` - technical
         * `other` - other
+    SupportMessage:
+      type: object
+      properties:
+        seq:
+          type: integer
+          description: 1 is the message that opened the request.
+        mine:
+          type: boolean
+          description: Written by the caller's side.
+        from_admin:
+          type: boolean
+        body:
+          type: string
+          description: Private. Empty once erased.
+        sent_at:
+          type: string
+          format: date-time
+        client_message_id:
+          type: string
+          nullable: true
+          description: The sender's own `Idempotency-Key`.
+      required:
+      - body
+      - client_message_id
+      - from_admin
+      - mine
+      - sent_at
+      - seq
+    SupportReplyRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - body
     SupportRequest:
       type: object
       properties:
@@ -17806,6 +18134,9 @@ components:
           type: string
           format: date-time
           nullable: true
+        unread_count:
+          type: integer
+          description: Replies not seen yet.
       required:
       - category
       - closed_at
@@ -17813,6 +18144,15 @@ components:
       - message
       - status
       - submitted_at
+      - unread_count
+    SupportSeenRequest:
+      type: object
+      properties:
+        seq:
+          type: integer
+          minimum: 1
+      required:
+      - seq
     SupportStatusEnum:
       enum:
       - open
@@ -17833,6 +18173,16 @@ components:
       required:
       - category
       - message
+    SupportThread:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupportMessage'
+          description: Oldest first.
+      required:
+      - messages
     TargetTypeEnum:
       enum:
       - listing

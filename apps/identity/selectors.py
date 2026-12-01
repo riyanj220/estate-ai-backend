@@ -92,6 +92,15 @@ class AdminAccountView:
     suspended_at: datetime | None
 
 
+def admin_account_ids() -> tuple[uuid.UUID, ...]:
+    """Every administrator account that is not deactivated: ids only, to address live events."""
+    return tuple(
+        Account.objects.filter(
+            account_type=AccountType.ADMIN, deactivated_at__isnull=True
+        ).values_list("id", flat=True)
+    )
+
+
 def account_id_for_admin_lookup(actor: Actor, email: str) -> uuid.UUID:
     """The id of the Individual or Agency account holding this address (any case), and nothing
     else: reading it is `admin_read_account`. Unknown and administrator addresses are the same

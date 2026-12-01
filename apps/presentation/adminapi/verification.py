@@ -15,7 +15,6 @@ from apps.presentation.api.bodies import field_errors, single_field
 from apps.presentation.api.listings import _link
 from apps.presentation.api.passwords import NoStoreMixin
 from apps.presentation.api.permissions import RequireAdmin
-from apps.presentation.api.private_reads import ReasonedReadMixin, ReasonedReadSerializer
 
 _STATUSES = list(selectors.STATUSES)
 
@@ -115,22 +114,17 @@ class VerificationQueueView(_AdminView):
         )
 
 
-class VerificationReadView(ReasonedReadMixin, _AdminView):
+class VerificationReadView(_AdminView):
     @extend_schema(
         operation_id="read_admin_verification_request",
-        summary="Read one request's submitted details and history, with a reason",
-        description=(
-            "Needs `X-CSRFToken`. A reasoned private read: `reason` (10 to 300 characters, one "
-            "line, no contact details) is recorded in the audit trail. " + _REFUSALS
-        ),
-        request=ReasonedReadSerializer,
+        summary="One request's submitted details and history",
+        description="That an administrator opened it is audited. " + _REFUSALS,
         responses={200: OpenApiResponse(VerificationDetailSerializer, description="The request")},
     )
-    def post(self, request, request_id):
+    def get(self, request, request_id):
         actor = get_actor(request)
-        reason = self.read_reason(request)
         key = selectors.request_id_for_read(actor, request_id)
-        view = selectors.admin_read_verification_request(actor, reason, key)
+        view = selectors.verification_request_detail(actor, key)
         return Response(VerificationDetailSerializer(view).data)
 
 

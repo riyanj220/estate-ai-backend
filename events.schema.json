@@ -8,6 +8,9 @@
     },
     {
       "$ref": "#/$defs/MessageCreated"
+    },
+    {
+      "$ref": "#/$defs/SupportUpdated"
     }
   ],
   "$defs": {
@@ -49,6 +52,24 @@
         "conversation_id",
         "message_id",
         "seq"
+      ],
+      "additionalProperties": false
+    },
+    "SupportUpdated": {
+      "type": "object",
+      "description": "A support request the account takes part in has a new message or was closed. Read it again over REST.",
+      "properties": {
+        "type": {
+          "const": "support.updated"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "type",
+        "request_id"
       ],
       "additionalProperties": false
     }

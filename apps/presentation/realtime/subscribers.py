@@ -7,6 +7,7 @@ sends, can add one.
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 
+from apps.governance.events import SupportChanged
 from apps.identity.events import AccountSessionEnded, AccountSuspended
 from apps.kernel import events
 from apps.messaging.events import MessageSent
@@ -24,6 +25,12 @@ def push_message(event: MessageSent) -> None:
         _send(account_id, {"type": "live.event", "event": payload})
 
 
+def push_support(event: SupportChanged) -> None:
+    payload = protocol.support_updated(event.request_id)
+    for account_id in set(event.recipient_account_ids):
+        _send(account_id, {"type": "live.event", "event": payload})
+
+
 def check_sessions(event: AccountSessionEnded | AccountSuspended) -> None:
     """Every socket of the account checks its own session again and closes if it ended (a
     sign-out ends one session, a password change all but one)."""
@@ -34,6 +41,7 @@ def register() -> None:
     """Subscribe unless already present (safe to call again after `events.clear()`)."""
     for event_type, handler in (
         (MessageSent, push_message),
+        (SupportChanged, push_support),
         (AccountSessionEnded, check_sessions),
         (AccountSuspended, check_sessions),
     ):

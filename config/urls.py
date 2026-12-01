@@ -61,8 +61,9 @@ from apps.presentation.adminapi.second_factor import (
 from apps.presentation.adminapi.support import (
     SupportCloseView,
     SupportQueueView,
-    SupportReadView,
 )
+from apps.presentation.adminapi.support import SupportSeenView as AdminSupportSeenView
+from apps.presentation.adminapi.support import SupportThreadView as AdminSupportThreadView
 from apps.presentation.adminapi.verification import (
     VerificationApproveView,
     VerificationQueueView,
@@ -163,7 +164,12 @@ from apps.presentation.api.reports import ConversationReportsView, ListingReport
 from apps.presentation.api.schema import PublicSchemaView
 from apps.presentation.api.search import PublicSearchTranscriptionView, PublicSearchView
 from apps.presentation.api.sessions import AdminSessionView, CsrfView, MeView, SessionView
-from apps.presentation.api.support import SupportRequestDetailView, SupportRequestsView
+from apps.presentation.api.support import (
+    SupportRequestDetailView,
+    SupportRequestsView,
+    SupportSeenView,
+    SupportThreadView,
+)
 from apps.presentation.api.verifications import ConfirmEmailView, VerificationRequestView
 
 handler400 = bad_request
@@ -222,14 +228,29 @@ urlpatterns = [
         name="me-support-request",
     ),
     path(
+        "api/v1/me/support-requests/<str:request_id>/messages",
+        SupportThreadView.as_view(),
+        name="me-support-thread",
+    ),
+    path(
+        "api/v1/me/support-requests/<str:request_id>/seen",
+        SupportSeenView.as_view(),
+        name="me-support-seen",
+    ),
+    path(
         "api/v1/admin/support-requests",
         SupportQueueView.as_view(),
         name="admin-support-requests",
     ),
     path(
-        "api/v1/admin/support-requests/<str:request_id>/read",
-        SupportReadView.as_view(),
-        name="admin-support-read",
+        "api/v1/admin/support-requests/<str:request_id>/messages",
+        AdminSupportThreadView.as_view(),
+        name="admin-support-thread",
+    ),
+    path(
+        "api/v1/admin/support-requests/<str:request_id>/seen",
+        AdminSupportSeenView.as_view(),
+        name="admin-support-seen",
     ),
     path(
         "api/v1/admin/support-requests/<str:request_id>/close",

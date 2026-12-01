@@ -1,4 +1,4 @@
-"""Story 10.9: support requests, their reasoned read, closing and erasure."""
+"""Story 10.9: support requests, their conversation, closing and erasure."""
 
 import json
 import uuid
@@ -26,6 +26,17 @@ def policies(db):
     RateLimitPolicy.objects.update_or_create(
         scope="support_requests",
         defaults={"limit": 5, "window_seconds": 86400, "key_kind": "account", "note": "t"},
+    )
+
+
+def answer(client, base, body, key="k1"):
+    token = client.get("/api/v1/csrf").json()["csrf_token"]
+    return client.post(
+        f"{base}/messages",
+        json.dumps({"body": body}),
+        "application/json",
+        HTTP_IDEMPOTENCY_KEY=key,
+        HTTP_X_CSRFTOKEN=token,
     )
 
 
@@ -90,12 +101,17 @@ def test_others_cannot_see_a_request():
     admin = admin_client()
     assert code(admin.get(OWN)) == "forbidden"
     assert code(send(admin)) == "forbidden"
-    for path in (QUEUE, f"{QUEUE}/{key}/read", f"{QUEUE}/{key}/close"):
-        response = owner.get(path) if path == QUEUE else post(owner, path, {"reason": WHY})
-        assert code(response) == "not_found"
+    for path in (f"{OWN}/{key}/messages", f"{OWN}/nonsense/messages"):
+        assert code(other.get(path)) == "not_found"
+    assert code(answer(other, f"{OWN}/{key}", "Let me in")) == "not_found"
+    assert code(post(other, f"{OWN}/{key}/seen", {"seq": 1})) == "not_found"
+    for path in (QUEUE, f"{QUEUE}/{key}/messages"):
+        assert code(owner.get(path)) == "not_found"
+    assert code(answer(owner, f"{QUEUE}/{key}", "I am not staff")) == "not_found"
+    assert code(post(owner, f"{QUEUE}/{key}/close", {})) == "not_found"
 
 
-def test_the_queue_hides_the_text_until_a_reason_is_recorded():
+def test_the_queue_hides_the_text_and_opening_the_conversation_shows_it():
     owner = signed_in()
     key = send(owner).json()["id"]
     admin = admin_client()
@@ -104,22 +120,57 @@ def test_the_queue_hides_the_text_until_a_reason_is_recorded():
 
     assert listing.status_code == 200 and listing["Cache-Control"] == "no-store"
     row = listing.json()["results"][0]
-    assert row["id"] == key and "message" not in row
+    assert row["id"] == key and "message" not in row and row["unread_count"] == 1
     assert TEXT not in json.dumps(listing.json())
     assert row["masked_email"] and "***" in row["masked_email"]
 
-    assert code(post(admin, f"{QUEUE}/{key}/read", {"reason": "short"})) == "validation_error"
+    response = admin.get(f"{QUEUE}/{key}/messages")
+    assert response["Cache-Control"] == "no-store"
+    (first,) = response.json()["messages"]
+    assert (first["body"], first["mine"], first["from_admin"]) == (TEXT, False, False)
+    # no reason is asked; seeing something new is audited, once
+    for _ in range(2):
+        assert post(admin, f"{QUEUE}/{key}/seen", {"seq": 1}).status_code == 204
+    assert AuditRecord.objects.filter(action="support.opened").count() == 1
     assert not AuditRecord.objects.filter(action="privacy.viewed").exists()
-    read = post(admin, f"{QUEUE}/{key}/read", {"reason": WHY})
-    assert read.json()["message"] == TEXT
-    record = AuditRecord.objects.get(action="privacy.viewed")
-    assert (record.target_type, str(record.target_id), record.reason) == (
-        "support_request",
-        key,
-        WHY,
-    )
-    assert code(post(admin, f"{QUEUE}/{uuid.uuid4()}/read", {"reason": WHY})) == "not_found"
-    assert code(post(admin, f"{QUEUE}/nonsense/read", {"reason": WHY})) == "not_found"
+    assert admin.get(QUEUE).json()["results"][0]["unread_count"] == 0
+    assert code(admin.get(f"{QUEUE}/{uuid.uuid4()}/messages")) == "not_found"
+    assert code(admin.get(f"{QUEUE}/nonsense/messages")) == "not_found"
+
+
+def test_both_sides_reply_while_the_request_is_open(django_capture_on_commit_callbacks):
+    owner = signed_in()
+    key = send(owner).json()["id"]
+    admin = admin_client()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        sent = answer(admin, f"{QUEUE}/{key}", "It broke our rules.", "a1")
+    assert sent.status_code == 201 and sent.json()["seq"] == 2 and sent.json()["mine"] is True
+    # the same key again is the same message; with other text it is refused
+    assert answer(admin, f"{QUEUE}/{key}", "It broke our rules.", "a1").json()["seq"] == 2
+    assert code(answer(admin, f"{QUEUE}/{key}", "Other", "a1")) == "idempotency_key_reused"
+    assert Notification.objects.filter(kind="support.replied").count() == 1
+    assert owner.get(f"{OWN}/{key}").json()["unread_count"] == 1
+    assert post(owner, f"{OWN}/{key}/seen", {"seq": 99}).status_code == 204
+    assert owner.get(f"{OWN}/{key}").json()["unread_count"] == 0
+
+    assert answer(owner, f"{OWN}/{key}", "  Which rule?  ", "u1").json()["body"] == "Which rule?"
+    thread = owner.get(f"{OWN}/{key}/messages").json()["messages"]
+    assert [(m["seq"], m["from_admin"], m["mine"]) for m in thread] == [
+        (1, False, True),
+        (2, True, False),
+        (3, False, True),
+    ]
+    assert thread[1]["client_message_id"] is None
+    assert admin.get(QUEUE).json()["results"][0]["unread_count"] == 1  # replying saw the rest
+    assert AuditRecord.objects.filter(action="support.replied").count() == 2
+
+    assert code(answer(owner, f"{OWN}/{key}", "   ", "u2")) == "validation_error"
+    assert code(answer(owner, f"{OWN}/{key}", "x" * 2001, "u3")) == "validation_error"
+    assert code(answer(owner, f"{OWN}/{key}", "No key", "")) == "validation_error"
+    assert post(admin, f"{QUEUE}/{key}/close", {}).status_code == 200
+    assert code(answer(owner, f"{OWN}/{key}", "Too late", "u4")) == "conflict"
+    assert len(owner.get(f"{OWN}/{key}/messages").json()["messages"]) == 3
 
 
 def test_closing_notifies_the_author_once(django_capture_on_commit_callbacks):
@@ -190,6 +241,7 @@ def test_account_closure_empties_the_messages_and_closes_open_requests():
     key = send(owner).json()["id"]
     other = signed_in("other.person@example.com")
     send(other)
+    assert answer(owner, f"{OWN}/{key}", "One more thing").status_code == 201
     assert post(owner, "/api/v1/me/closure-requests", {"kind": "deletion"}).status_code == 201
     admin = admin_client()
     request_id = ClosureRequest.objects.get().id
@@ -198,9 +250,10 @@ def test_account_closure_empties_the_messages_and_closes_open_requests():
 
     mine = SupportRequest.objects.get(id=key)
     assert (mine.message, mine.status) == ("", "closed") and mine.closed_at
+    assert list(mine.replies.values_list("body", flat=True)) == [""]
     theirs = SupportRequest.objects.exclude(id=key).get()
     assert (theirs.message, theirs.status) == (TEXT, "open")
-    assert post(admin, f"{QUEUE}/{key}/read", {"reason": WHY}).json()["message"] == ""
+    assert [m["body"] for m in admin.get(f"{QUEUE}/{key}/messages").json()["messages"]] == ["", ""]
     assert not Notification.objects.filter(kind="support.closed").exists()
 
 

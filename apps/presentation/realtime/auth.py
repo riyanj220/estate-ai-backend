@@ -50,15 +50,17 @@ def session_token(scope) -> str:
 
 
 def live_account(token: str) -> uuid.UUID | None:
-    """The account that may receive events on this session right now, or None: no live session,
-    an administrator, or an account that is Suspended or Deactivated. Database work: call it off
-    the event loop."""
+    """The account that may receive events on this session right now, or None: no live session, or
+    an account that is Suspended or Deactivated. An administrator receives only what is addressed
+    to administrators (support requests). Database work: call it off the event loop."""
     session = identity.live_session(token, timezone.now())
-    if session is None or session.account_type == identity.ADMIN_ACCOUNT_TYPE:
+    if session is None:
         return None
     account = identity.get_account(session.account_id)
     if account is None or account.state in (AccountState.SUSPENDED, AccountState.DEACTIVATED):
         return None
+    if session.account_type == identity.ADMIN_ACCOUNT_TYPE:
+        return account.id
     if not can(Actor.user(account.id), Capability.READ_CONVERSATIONS):
         return None
     return account.id

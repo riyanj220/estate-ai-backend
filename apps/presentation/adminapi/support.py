@@ -1,22 +1,18 @@
-"""Administrator queue of support requests: reasoned read of one message, and closing (10.9)."""
-
-from dataclasses import asdict
+"""Administrator queue of support requests, their conversations, and closing (10.9)."""
 
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.governance import selectors, support
-from apps.identity import selectors as identity
-from apps.kernel.errors import DomainError
+from apps.governance import support
+from apps.presentation.api import support_thread
 from apps.presentation.api.actors import get_actor
 from apps.presentation.api.authentication import SessionAuthentication
 from apps.presentation.api.bodies import exact_fields, field_errors
 from apps.presentation.api.listings import _link
 from apps.presentation.api.passwords import NoStoreMixin
 from apps.presentation.api.permissions import RequireAdmin
-from apps.presentation.api.private_reads import ReasonedReadMixin, ReasonedReadSerializer
 
 _STATUSES = list(support.STATUSES)
 
@@ -33,10 +29,8 @@ class AdminSupportRequestSerializer(serializers.Serializer):
     masked_email = serializers.CharField(allow_null=True, help_text="Null once closed.")
     submitted_at = serializers.DateTimeField()
     closed_at = serializers.DateTimeField(allow_null=True)
-
-
-class AdminSupportMessageSerializer(AdminSupportRequestSerializer):
-    message = serializers.CharField(allow_blank=True, help_text="Private. Empty once erased.")
+    unread_count = serializers.IntegerField(help_text="Messages no administrator has seen.")
+    last_message_at = serializers.DateTimeField(allow_null=True)
 
 
 class AdminSupportQueueSerializer(serializers.Serializer):
@@ -91,25 +85,20 @@ class SupportQueueView(_AdminView):
         )
 
 
-class SupportReadView(ReasonedReadMixin, _AdminView):
-    @extend_schema(
-        operation_id="read_admin_support_request",
-        summary="Read one support request's message, with a recorded reason",
-        description=(
-            "Needs `X-CSRFToken`. Every read is audited with its reason. An unknown id is "
-            "`404 not_found`. " + _REFUSALS
-        ),
-        request=ReasonedReadSerializer,
-        responses={200: OpenApiResponse(AdminSupportMessageSerializer, description="The text")},
-    )
+class SupportThreadView(_AdminView):
+    @support_thread.THREAD_SCHEMA
+    def get(self, request, request_id):
+        return support_thread.read_thread(request, request_id)
+
+    @support_thread.REPLY_SCHEMA
     def post(self, request, request_id):
-        actor = get_actor(request)
-        key = identity.parse_id(request_id)
-        if key is None:
-            raise DomainError("not_found")
-        row = support.queue_row(actor, key)
-        message = selectors.admin_read_support_request(actor, self.read_reason(request), key)
-        return Response(AdminSupportMessageSerializer({**asdict(row), "message": message}).data)
+        return support_thread.send_reply(request, request_id)
+
+
+class SupportSeenView(_AdminView):
+    @support_thread.SEEN_SCHEMA
+    def post(self, request, request_id):
+        return support_thread.see(request, request_id)
 
 
 class SupportCloseView(_AdminView):

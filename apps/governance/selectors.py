@@ -10,12 +10,12 @@ from django.db.models import Q
 from apps.governance.models import (
     REQUEST_STATUSES,
     Report,
-    SupportRequest,
     VerificationDecision,
     VerificationRequest,
 )
 from apps.identity import selectors as identity
 from apps.identity import services as identity_services
+from apps.kernel import audit
 from apps.kernel.actor import Actor, require_admin
 from apps.kernel.errors import DomainError
 from apps.kernel.privacy.reads import record_private_read
@@ -169,11 +169,11 @@ def request_id_for_read(actor: Actor, raw) -> uuid.UUID:
     return key
 
 
-def admin_read_verification_request(
-    actor: Actor, reason: str, request_id: uuid.UUID
-) -> RequestDetail:
-    """A reasoned private read (`docs/audit.md`) of one request's submitted details."""
-    record_private_read(actor, reason, ("verification_request", request_id))
+def verification_request_detail(actor: Actor, request_id: uuid.UUID) -> RequestDetail:
+    """One request's submitted details, for an administrator reviewing it. The Agency sent them to
+    be reviewed, so no reason is asked; that it was opened is audited."""
+    require_admin(actor)
+    audit.record(actor, "verification.opened", "verification_request", request_id)
     row = VerificationRequest.objects.filter(id=request_id).first()
     if row is None:
         raise DomainError("not_found")
@@ -213,15 +213,6 @@ def admin_read_conversation_report(actor: Actor, reason: str, report_id: uuid.UU
     if row is None:
         raise DomainError("not_found")
     return ReportContent(row.description, row.snapshot["messages"])
-
-
-def admin_read_support_request(actor: Actor, reason: str, request_id: uuid.UUID) -> str:
-    """A reasoned private read (`docs/audit.md`) of one support request's message."""
-    record_private_read(actor, reason, ("support_request", request_id))
-    row = SupportRequest.objects.filter(id=request_id).first()
-    if row is None:
-        raise DomainError("not_found")
-    return row.message
 
 
 def pending_verification_count(actor: Actor) -> int:

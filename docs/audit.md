@@ -101,10 +101,14 @@ it). Interim reason rule: a reason containing `@` or a run of seven or more digi
 this. Target names follow the same pattern as audit target types (lowercase snake_case, at most 48
 characters). Reason text is stored permanently, so never put contact details in it.
 
+Two things an account sends for an administrator to review need no reason (since 2026-12): its Verification request
+(`verification.opened` is audited when it is opened) and its support conversation (`support.opened` when an
+administrator first sees something new, `support.replied`). The `verification_request` and `support_request` targets
+stay registered for records written before.
+
 Registered targets: `account` (Story 2.21, the administrator account lookup: `identity.selectors.admin_read_account`),
 `verification_request` (Story 8.4), `listing_draft` (Story 9.3, `listings.selectors.admin_read_draft_listing`) and
 `report_snapshot` (Story 9.5, `governance.selectors.admin_read_conversation_report`).
-Story 10.9 adds `support_request` (one message; `governance.selectors.admin_read_support_request`).
 Story 10.4 adds `account_contact` (email, phone, office address; `identity.selectors.admin_read_account_contact`) and
 `listing_address` (one Listing's Private address; `listings.selectors.admin_read_listing_address`). Administrators review
 the trail at `GET /api/v1/admin/audit-records` (Story 10.7), read only.

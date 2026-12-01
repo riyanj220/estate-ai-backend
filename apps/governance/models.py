@@ -263,8 +263,9 @@ SUPPORT_STATUSES = ["open", "closed"]
 
 
 class SupportRequest(models.Model):
-    """A message to the platform team (Story 10.9). `message` is private: its author, and
-    administrators through a reasoned read. Account closure empties it."""
+    """A conversation with the platform team (Story 10.9). `message` is its first message and
+    replies are `SupportMessage`. All text is private: the account that wrote, and administrators.
+    Account closure empties it. Sequence numbers count the first message as 1."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     account_id = models.UUIDField()
@@ -274,6 +275,10 @@ class SupportRequest(models.Model):
     submitted_at = models.DateTimeField()
     closed_at = models.DateTimeField(null=True, blank=True)
     closed_by_account_id = models.UUIDField(null=True, blank=True)
+    last_seq = models.PositiveIntegerField(default=1)
+    last_message_at = models.DateTimeField(null=True, blank=True)  # null: only the first message
+    requester_read_seq = models.PositiveIntegerField(default=1)
+    admin_read_seq = models.PositiveIntegerField(default=0)  # shared by the administrators
 
     class Meta:
         constraints = [
@@ -292,5 +297,27 @@ class SupportRequest(models.Model):
             ),
             models.Index(
                 fields=["account_id", "-submitted_at"], name="governance_support_account_idx"
+            ),
+        ]
+
+
+class SupportMessage(models.Model):
+    """One reply in a support request. Private, like the request."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    request = models.ForeignKey(SupportRequest, on_delete=models.CASCADE, related_name="replies")
+    seq = models.PositiveIntegerField()
+    from_admin = models.BooleanField()
+    author_account_id = models.UUIDField()
+    body = models.CharField(max_length=2000, blank=True)
+    client_message_id = models.CharField(max_length=64)
+    created_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["request", "seq"], name="governance_support_msg_seq"),
+            models.UniqueConstraint(
+                fields=["request", "author_account_id", "client_message_id"],
+                name="governance_support_msg_once",
             ),
         ]
