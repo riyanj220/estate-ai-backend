@@ -17,7 +17,7 @@ from django.utils import timezone
 
 from apps.assistant import description as describing
 from apps.assistant import extraction as extracting
-from apps.assistant import planner, prompts
+from apps.assistant import localized, planner, prompts
 from apps.assistant.facts import Fact, facts_of
 from apps.assistant.models import AssistantSession, AssistantTurn
 from apps.assistant.selectors import (
@@ -63,10 +63,6 @@ _SKIP = re.compile(
     r"baad mein|abhi nahi|chor do|chhor do|chhod do|رہنے دیں|بعد میں)\s*[.!]*\s*$",
     re.IGNORECASE,
 )
-_SKIP_REPLIES = (
-    "No problem at all. We can leave {what} for the form, whenever you are ready.",
-    "That is fine! {what} can wait for the form. Let us carry on.",
-)
 
 
 @dataclass(frozen=True)
@@ -91,6 +87,12 @@ class DescriptionResult:
     listing: ListingView | None = None
     claims: tuple[describing.Claim, ...] = ()
     left_out: tuple[str, ...] = ()  # fields not used because they are not confirmed
+
+
+def language_of(session: AssistantSession) -> str:
+    """The language the Seller last wrote in (`en`, `roman_urdu` or `urdu`), for the questions."""
+    last = session.turns.exclude(reply_text="").order_by("-sequence").first()
+    return localized.pick(last.result.get("language", "en") if last else "en")
 
 
 def open_session(actor: Actor, listing_id) -> tuple[SessionView, bool]:
@@ -233,7 +235,10 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
             "success",
             turn.result.get("message", ""),
             turn_view(turn),
-            planner.next_step(listing, tuple(session.skipped)),
+            localized.step(
+                planner.next_step(listing, tuple(session.skipped)),
+                turn.result.get("language", "en"),
+            ),
             facts_of(listing),
         )
     pending = AssistantTurn.objects.filter(pk=turn.pk, reply_text="")
@@ -273,7 +278,10 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
             if parsed.clarify:
                 notices.append(_clean_reply(parsed.clarify, values))
             notices.append(extracting.unmatched_notice(parsed.unmatched, safe.value))
-            turn.result = written.as_json([n for n in notices if n]) | {"message": notice}
+            turn.result = written.as_json([n for n in notices if n]) | {
+                "message": notice,
+                "language": localized.pick(parsed.language),
+            }
             if not pending.update(
                 reply_text=turn.reply_text, sources=turn.sources, result=turn.result
             ):
@@ -283,13 +291,11 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
         if not answered:
             pending.delete()
     after = listings.require_draft(actor, session.listing_id)
+    ahead = planner.next_step(after, tuple(session.skipped))
+    spoken = turn.result.get("language", "en")
     return TurnResult(
-        "success", notice, turn_view(turn), planner.next_step(after, tuple(session.skipped)),
-        facts_of(after),
-    )  # fmt: skip
-
-
-_TAP_REPLIES = ("Thank you, noted!", "Lovely, that is saved.", "Perfect, got it.")
+        "success", notice, turn_view(turn), localized.step(ahead, spoken), facts_of(after)
+    )
 
 
 def _tap(actor, session, listing, turn, pending, text: str) -> TurnResult | None:
@@ -304,13 +310,18 @@ def _tap(actor, session, listing, turn, pending, text: str) -> TurnResult | None
         view = listings.apply_updates(actor, listing.id, listing.revision, updates, Origin.AI)
     except (listings.StaleRevision, listings.FieldsInvalid):
         return None
-    reply = _TAP_REPLIES[turn.sequence % len(_TAP_REPLIES)]
+    spoken = language_of(session)
+    replies = localized.SAVED[spoken]
+    reply = replies[turn.sequence % len(replies)]
     applied = [{"field": name, "value": value} for name, value in updates.items()]
-    result = {"applied": applied, "rejected": [], "conflicts": [], "notices": [], "message": ""}
+    result = {
+        "applied": applied, "rejected": [], "conflicts": [], "notices": [], "message": "",
+        "language": spoken,
+    }  # fmt: skip
     if not pending.update(reply_text=reply, sources=[], result=result):
         raise DomainError("not_found")
     turn.reply_text, turn.sources, turn.result = reply, [], result
-    after = planner.next_step(view, tuple(session.skipped))
+    after = localized.step(planner.next_step(view, tuple(session.skipped)), spoken)
     return TurnResult("success", "", turn_view(turn), after, facts_of(view))
 
 
@@ -323,15 +334,18 @@ def _skip(session, listing, turn, pending) -> TurnResult:
         session.skipped = sorted({*session.skipped, *names})
         session.save(update_fields=["skipped"])
     what = ", ".join(planner.label(n) for n in names) or "that"
-    reply = _SKIP_REPLIES[turn.sequence % len(_SKIP_REPLIES)].format(what=what.capitalize())
-    result = {"applied": [], "rejected": [], "conflicts": [], "notices": [], "message": ""}
+    spoken = language_of(session)
+    replies = localized.SKIPPED[spoken]
+    reply = replies[turn.sequence % len(replies)].format(what=what.capitalize())
+    result = {
+        "applied": [], "rejected": [], "conflicts": [], "notices": [], "message": "",
+        "language": spoken,
+    }  # fmt: skip
     if not pending.update(reply_text=reply, sources=[], result=result):
         raise DomainError("not_found")  # the Draft was deleted meanwhile
     turn.reply_text, turn.sources, turn.result = reply, [], result
-    return TurnResult(
-        "success", "", turn_view(turn), planner.next_step(listing, tuple(session.skipped)),
-        facts_of(listing),
-    )  # fmt: skip
+    after = localized.step(planner.next_step(listing, tuple(session.skipped)), spoken)
+    return TurnResult("success", "", turn_view(turn), after, facts_of(listing))
 
 
 DESCRIPTION_FAILED = (

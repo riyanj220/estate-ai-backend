@@ -1,0 +1,109 @@
+"""The assistant's fixed sentences in Roman Urdu and Urdu: the application's own questions, hints
+and short replies, so a Seller who writes in either is asked in it too. Looked up by the exact
+English sentence; a sentence without an entry (one that holds changing words) stays English."""
+
+from dataclasses import replace
+
+from apps.assistant.planner import NextStep
+
+LANGUAGES = ("en", "roman_urdu", "urdu")
+
+_TEXT = {
+    "What is the area of the property, with its unit?": (
+        "Property ka area kitna hai? Saath unit bhi batayein (marla, gaz, sq ft).",
+        "پراپرٹی کا رقبہ کتنا ہے؟ ساتھ اکائی بھی بتائیں (مرلہ، گز، مربع فٹ)۔",
+    ),
+    "What price are you asking, in rupees?": (
+        "Aap kitni qeemat maang rahe hain (rupees mein)?",
+        "آپ کتنی قیمت مانگ رہے ہیں (روپوں میں)؟",
+    ),
+    "How many bedrooms and bathrooms does it have?": (
+        "Kitne bedroom aur kitne bathroom hain?",
+        "کتنے بیڈروم اور کتنے باتھ روم ہیں؟",
+    ),
+    "What title would you like for the listing (at least 10 characters)?": (
+        "Listing ka title kya rakhna chahenge (kam az kam 10 harf)?",
+        "لسٹنگ کا عنوان کیا رکھنا چاہیں گے (کم از کم 10 حروف)؟",
+    ),
+    "Is that the total price, or a price per unit of area?": (
+        "Kya yeh kul qeemat hai, ya per unit area qeemat?",
+        "کیا یہ کل قیمت ہے یا فی یونٹ رقبہ قیمت؟",
+    ),
+    "How often is the rent paid?": (
+        "Kiraya kis muddat ke liye hai (rozana, haftawar, mahana ya salana)?",
+        "کرایہ کس مدت کے لیے ہے (روزانہ، ہفتہ وار، ماہانہ یا سالانہ)؟",
+    ),
+    "All required details are filled in. You can review your listing now.": (
+        "Tamam zaroori tafseelat mukammal hain. Ab aap apni listing ka jaiza le sakte hain.",
+        "تمام ضروری تفصیلات مکمل ہیں۔ اب آپ اپنی لسٹنگ کا جائزہ لے سکتے ہیں۔",
+    ),
+    # hints
+    "For example: 5 marla, 500 sq yd (gaz) or 1,200 sq ft. Roman Urdu is fine too.": (
+        "Misal: 5 marla, 500 gaz ya 1,200 sq ft.",
+        "مثال: 5 مرلہ، 500 گز یا 1,200 مربع فٹ۔",
+    ),
+    "For example: 1.5 crore, 85 lakh, or 120000 a month for a rent.": (
+        "Misal: 1.5 crore, 85 lakh, ya kiraye ke liye 120000 mahana.",
+        "مثال: 1.5 کروڑ، 85 لاکھ، یا کرائے کے لیے 120000 ماہانہ۔",
+    ),
+    "For example: 3 bedrooms and 2 bathrooms, or teen bedroom do bathroom.": (
+        "Misal: teen bedroom aur do bathroom.",
+        "مثال: تین بیڈروم اور دو باتھ روم۔",
+    ),
+    "A short, clear line a buyer will notice. Tap the suggestion, or write your own.": (
+        "Ek chhoti, saaf line jo khareedar ki nazar mein aaye. Tajweez chunein ya khud likhein.",
+        "ایک مختصر واضح سطر۔ نیچے دی گئی تجویز چنیں یا خود لکھیں۔",
+    ),
+    "Most sellers mean the total price.": (
+        "Aksar log kul qeemat hi batate hain.",
+        "اکثر لوگ کل قیمت ہی بتاتے ہیں۔",
+    ),
+    "Most homes are rented by the month.": (
+        "Zyada tar ghar mahana kiraye par diye jaate hain.",
+        "زیادہ تر گھر ماہانہ کرائے پر دیے جاتے ہیں۔",
+    ),
+}
+# short replies the application writes without a model
+SKIPPED = {
+    "en": (
+        "No problem at all. We can leave {what} for the form, whenever you are ready.",
+        "That is fine! {what} can wait for the form. Let us carry on.",
+    ),
+    "roman_urdu": (
+        "Koi baat nahi! {what} ko form ke liye chhor dete hain, jab aap tayyar hon.",
+        "Theek hai! {what} form mein baad mein ho jayega. Aage barhte hain.",
+    ),
+    "urdu": (
+        "کوئی بات نہیں! {what} کو فارم کے لیے چھوڑ دیتے ہیں، جب آپ تیار ہوں۔",
+        "ٹھیک ہے! {what} فارم میں بعد میں ہو جائے گا۔ آگے بڑھتے ہیں۔",
+    ),
+}
+SAVED = {
+    "en": ("Thank you, noted!", "Lovely, that is saved.", "Perfect, got it."),
+    "roman_urdu": (
+        "Shukriya, note kar liya!",
+        "Bahut khoob, save ho gaya.",
+        "Theek hai, samajh gaya.",
+    ),
+    "urdu": ("شکریہ، نوٹ کر لیا!", "بہت خوب، محفوظ ہو گیا۔", "ٹھیک ہے، سمجھ گیا۔"),
+}
+
+
+def pick(language: str) -> str:
+    return language if language in LANGUAGES else "en"
+
+
+def text(sentence: str, language: str) -> str:
+    entry = _TEXT.get(sentence)
+    if entry is None or pick(language) == "en":
+        return sentence
+    return entry[0] if language == "roman_urdu" else entry[1]
+
+
+def step(next_step: NextStep | None, language: str) -> NextStep | None:
+    """`next_step` with its question and hint in `language` (unchanged for English)."""
+    if next_step is None or pick(language) == "en":
+        return next_step
+    return replace(
+        next_step, question=text(next_step.question, language), hint=text(next_step.hint, language)
+    )

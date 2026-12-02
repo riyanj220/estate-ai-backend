@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from datetime import datetime
 
-from apps.assistant import planner
+from apps.assistant import localized, planner
 from apps.assistant.facts import Fact, facts_of
 from apps.assistant.models import AssistantSession, AssistantTurn
 from apps.assistant.planner import NextStep
@@ -77,6 +77,8 @@ def turn_view(row: AssistantTurn) -> TurnView:
 
 
 def session_view(row: AssistantSession, listing: listings.ListingView) -> SessionView:
+    last = row.turns.exclude(reply_text="").order_by("-sequence").first()
+    spoken = localized.pick(last.result.get("language", "en") if last else "en")
     return SessionView(
         id=row.id,
         listing_id=row.listing_id,
@@ -84,7 +86,7 @@ def session_view(row: AssistantSession, listing: listings.ListingView) -> Sessio
         schema_version=row.schema_version,
         created_at=row.created_at,
         turns=tuple(turn_view(turn) for turn in row.turns.exclude(reply_text="")),
-        next_step=planner.next_step(listing, tuple(row.skipped)),
+        next_step=localized.step(planner.next_step(listing, tuple(row.skipped)), spoken),
         summary=facts_of(listing),
     )
 

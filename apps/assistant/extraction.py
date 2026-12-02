@@ -55,6 +55,7 @@ def turn_schema(purpose: str, subtype: str) -> dict:
     """Strict mode: one object for the reply and the facts, so a turn is one model call."""
     properties = {
         "reply": {"type": "string"},
+        "language": {"type": "string", "enum": ["en", "roman_urdu", "urdu"]},
         "clarify": {"type": ["string", "null"]},
         "fields": schemas.extraction_schema(purpose, subtype),
         "nearby": _nearby_schema(),
@@ -71,6 +72,7 @@ def turn_schema(purpose: str, subtype: str) -> dict:
 @dataclass(frozen=True)
 class Parsed:
     reply: str = field(repr=False)
+    language: str = "en"  # of the Seller's newest message
     clarify: str = field(default="", repr=False)
     fields: dict = field(default_factory=dict, repr=False)
     nearby: list = field(default_factory=list, repr=False)
@@ -91,8 +93,10 @@ def parse(text: str) -> Parsed | None:
         return None
     if not isinstance(reply, str):
         return None
+    spoken = data.get("language")
     return Parsed(
         reply,
+        spoken if spoken in ("en", "roman_urdu", "urdu") else "en",
         clarify if isinstance(clarify, str) else "",
         fields if isinstance(fields, dict) else {},
         nearby if isinstance(nearby, list) else [],

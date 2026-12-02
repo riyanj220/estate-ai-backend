@@ -1,6 +1,8 @@
 """The assistant leads the conversation: progress, hints, tap-to-answer choices, a title to accept
 and "Skip for now", all decided by code (the recorded stub stands in for the model)."""
 
+import json
+
 import pytest
 
 from apps.assistant import planner, prompts
@@ -94,3 +96,35 @@ def test_a_tap_on_the_price_basis_is_saved_without_calling_the_model():
     assert body["turn"]["applied"] == [{"field": "price_basis", "value": "total"}]
     assert view.revision < listings.get_owned_listing(actor, draft.id).revision
     assert "price_basis" not in body["next_step"]["fields_asked"]
+
+
+def test_the_questions_follow_the_language_the_seller_writes_in():
+    _, _, client, session_id = start()
+    stub.reply = json.dumps(
+        {"reply": "Shukriya!", "language": "roman_urdu", "clarify": None, "fields": {},
+         "nearby": [], "unmatched_nearby": []}
+    )  # fmt: skip
+    body = say(client, session_id, "mere pas ghar hai").json()
+    assert body["outcome"] == "success"
+    assert body["next_step"]["question"].startswith("Property ka area kitna hai")
+    assert body["next_step"]["hint"].startswith("Misal:")
+    # a read of the session keeps speaking it, and a skip is answered in it without a model
+    read = client.get(f"/api/v1/assistant/sessions/{session_id}").json()["next_step"]
+    assert read["question"].startswith("Property ka area kitna hai")
+    stub.requests.clear()
+    skipped = say(client, session_id, "skip").json()
+    assert not llm_requests()
+    assert "form" in skipped["turn"]["reply"] and skipped["turn"]["reply"].startswith(
+        ("Koi baat nahi", "Theek hai")
+    )
+
+
+def test_every_fixed_question_and_hint_has_a_translation():
+    from apps.assistant import localized
+
+    asked = {q for _, q in planner._GROUPS} | set(planner._HINTS.values())
+    asked |= {q for q, _ in planner._TAP_QUESTIONS.values()} | {
+        h for _, h in planner._TAP_QUESTIONS.values()
+    }
+    missing = {text for text in asked if text and text not in localized._TEXT}
+    assert not missing, missing
