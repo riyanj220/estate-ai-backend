@@ -1019,8 +1019,11 @@ def _locality_ids(city) -> dict:
     return found
 
 
-def _make_listing(index: int, owner: Actor, city, localities: dict, report: Report) -> None:
-    row = row_for(index)
+def _make_listing(
+    index: int, owner: Actor, city, localities: dict, report: Report, row: dict | None = None
+) -> None:
+    """One published Listing from `row` (default: the table row `index`)."""
+    row = row or row_for(index)
     draft = listings.create_draft(owner, *row["kind"])
     try:
         listings.apply_updates(owner, draft.id, draft.revision, _values(row, localities, city))

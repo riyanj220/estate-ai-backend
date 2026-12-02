@@ -12,6 +12,7 @@ Run these in `estate-ai-backend`. They use your hosted database, storage and mai
 | Run the whole app | `./app start` |
 | After new code arrives | `./app update` (installs packages including the local AI model library, and migrates) |
 | Reload sample data (set `SEED_ALLOWED=true` first) | `./app seed fresh` |
+| Add the demo marketplace: 100 varied Listings and accounts `user1` to `user5` | `./app seed demo` |
 | Create an administrator | `./app admin you@example.com` |
 | Check database, storage and mail | `./app check` |
 | Everything else | `./app` lists the commands |

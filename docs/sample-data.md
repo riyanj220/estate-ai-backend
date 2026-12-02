@@ -109,3 +109,16 @@ needs and prints no password. An existing sample account keeps its password; `--
 Call `listings.sample_data.seed(count, password)` for accounts and Listings only (about 0.3 seconds a Listing), or
 `governance.sample_data.seed` for the whole marketplace. See `tests/listings/test_sample_data.py` and
 `test_sample_marketplace.py`; they need `seed_cap()` and `seed_media_policies()` from `tests/listings/support.py`.
+
+## The demo marketplace (`./app seed demo`)
+
+For manual testing and the demonstration: `apps/governance/demo_data` makes 100 Listings that use
+the registry's fields widely: seven subtypes (houses, apartments, residential and commercial
+plots, plot files, shops, offices), sale and rent, about 25 Karachi localities from DHA, Clifton and
+Bahria Town to North Nazimabad, SITE and Saddar, a paragraph of description each, 2 to 6 amenities
+drawn from the catalogue, utilities, installments, lease terms, papers, and 2 to 5 real photographs.
+Prices follow the price model's locality rates. Five accounts hold them: `user1` to `user3`
+(individuals) and `user4`, `user5` (agencies), signed in as `userN@sample.estate-ai.invalid` with
+the password `userNuserN` (the password policy needs 8 characters, so the bare `userN` cannot be
+used). The address domain cannot receive mail. Safe to repeat; `seed fresh` or `--reset` removes
+the demo data with the rest. After seeding, run `./app manage index_listings` for search by meaning.

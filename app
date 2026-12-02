@@ -50,7 +50,9 @@ case "$command" in
     scripts/hosted.sh explain_price_estimates
     ;;
   seed)
-    if [ "${1:-}" = "fresh" ]; then
+    if [ "${1:-}" = "demo" ]; then
+      scripts/hosted.sh seed_demo_data
+    elif [ "${1:-}" = "fresh" ]; then
       scripts/hosted.sh seed_sample_data --reseed --yes
     else
       scripts/hosted.sh seed_sample_data
