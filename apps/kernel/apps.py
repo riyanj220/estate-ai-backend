@@ -17,10 +17,11 @@ class KernelConfig(AppConfig):
             subscribers,
         )
         from apps.kernel.ai import budget, oversight
-        from apps.kernel.ai.adapters import get_adapter
+        from apps.kernel.ai.adapters import PORTS, get_adapter
 
         budget.validate_limits(settings.AI_DAILY_BUDGET, settings.AI_RESERVED_PERCENT)
-        get_adapter()  # an unknown AI_PROVIDER fails at start-up
+        for port in PORTS:
+            get_adapter(port)  # an unknown or unconfigured provider fails at start-up
 
         oversight.register()
         retention.register("kernel.idempotency", idempotency.purge_expired)

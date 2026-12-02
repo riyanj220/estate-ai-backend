@@ -12,7 +12,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.catalog.extraction import extraction_schema
-from apps.kernel.ai.gemini import gemini
+from apps.kernel.ai.adapters import get_adapter
 from apps.kernel.ai.ports import Audio, LLMRequest
 from apps.kernel.ai.redaction import KnownValues, redact
 from apps.kernel.ai.transport import ProviderError
@@ -90,15 +90,25 @@ class Command(BaseCommand):
         except ProviderError as error:
             self.stdout.write(f"{label}: FAILED {error.category} status={error.status}")
             if error.category in ("auth", "quota", "not_configured"):
-                raise CommandError("Stopped: keep AI_PROVIDER=stub.") from None
+                raise CommandError("Stopped: switch the provider back to stub.") from None
             return None
         self.stdout.write(f"{label}: ok {round((time.monotonic() - started) * 1000)} ms")
         return value
 
     def handle(self, *args, **options):
-        self.stdout.write(f"llm={gemini.model} embeddings={gemini.embedding_model}")
-        if not options["skip_list"]:
-            for item in self._try("list_models", lambda: gemini.list_models(timeout=TIMEOUT)) or []:
+        llm, speech, vectors_from = (
+            get_adapter("llm"),
+            get_adapter("speech"),
+            get_adapter("embeddings"),
+        )
+        spoken = getattr(speech, "speech_model", speech.model)
+        embedded = getattr(vectors_from, "embedding_model", vectors_from.model)
+        self.stdout.write(
+            f"llm={llm.provider}:{llm.model} speech={speech.provider}:{spoken} "
+            f"embeddings={vectors_from.provider}:{embedded}"
+        )
+        if not options["skip_list"] and hasattr(llm, "list_models"):
+            for item in self._try("list_models", lambda: llm.list_models(timeout=TIMEOUT)) or []:
                 self.stdout.write(
                     f"  {item.get('name')} in={item.get('inputTokenLimit')} "
                     f"out={item.get('outputTokenLimit')} "
@@ -110,7 +120,7 @@ class Command(BaseCommand):
             schema = extraction_schema(purpose, subtype)
             request = LLMRequest(system=_text(SYSTEM), input=_text(text), schema=schema)
             label = f"extract_{number} {subtype} schema_bytes={len(json.dumps(schema))}"
-            reply = self._try(label, lambda r=request: gemini.complete(r, timeout=TIMEOUT))
+            reply = self._try(label, lambda r=request: llm.complete(r, timeout=TIMEOUT))
             if reply is None:
                 continue
             data = conforms(reply.text, schema)
@@ -123,7 +133,7 @@ class Command(BaseCommand):
         self.stdout.write(f"structured_output: {passed}/{len(samples)}")
         vectors = self._try(
             "embeddings",
-            lambda: gemini.embed(
+            lambda: vectors_from.embed(
                 (_text("How is stamp duty paid?"), _text("A two bedroom flat.")), timeout=TIMEOUT
             ),
         )
@@ -131,6 +141,6 @@ class Command(BaseCommand):
             self.stdout.write(f"  vectors={len(vectors)} dimensions={len(vectors[0])}")
         if options["audio"]:
             audio = Audio(Path(options["audio"]).read_bytes(), "audio/wav")
-            heard = self._try("speech", lambda: gemini.transcribe(audio, timeout=TIMEOUT))
+            heard = self._try("speech", lambda: speech.transcribe(audio, timeout=TIMEOUT))
             if heard:
                 self.stdout.write(f"  transcript (synthetic audio): {heard[:200]!r}")

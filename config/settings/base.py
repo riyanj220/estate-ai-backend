@@ -121,6 +121,13 @@ DAPHNE_WEBSOCKET_MAX_MESSAGE_SIZE = 1024
 
 # AI gateway (AD-8, AD-25). `stub` (default) uses no network and no key; `gemini` calls Google.
 AI_PROVIDER = env("AI_PROVIDER", "stub")
+# One provider per job; each falls back to AI_PROVIDER when empty (`kernel.ai.adapters`).
+AI_LLM_PROVIDER = env("AI_LLM_PROVIDER", "")
+AI_SPEECH_PROVIDER = env("AI_SPEECH_PROVIDER", "")
+AI_EMBEDDING_PROVIDER = env("AI_EMBEDDING_PROVIDER", "")
+GROQ_API_KEY = env("GROQ_API_KEY", "")  # secret: never log or print it
+GROQ_MODEL = env("GROQ_MODEL", "openai/gpt-oss-20b")
+GROQ_SPEECH_MODEL = env("GROQ_SPEECH_MODEL", "whisper-large-v3-turbo")
 GEMINI_API_KEY = env("GEMINI_API_KEY", "")  # secret: never log or print it
 GEMINI_MODEL = env("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_EMBEDDING_MODEL = env("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")

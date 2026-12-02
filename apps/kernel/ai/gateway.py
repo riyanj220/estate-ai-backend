@@ -207,7 +207,7 @@ def complete(
     require_redacted(*request.texts())
     if feature.signed_in_only:
         require_signed_in(actor)
-    adapter, started = get_adapter(), time.monotonic()
+    adapter, started = get_adapter("llm"), time.monotonic()
     if feature.max_chars is not None and request.input.source_length > feature.max_chars:
         _log(feature.name, adapter, started, "blocked")
         raise InputTooLong
@@ -234,7 +234,7 @@ def transcribe(
     if type(audio) is not Audio:
         raise TypeError("transcribe takes Audio")
     feature = VOICE_SEARCH
-    adapter, started = get_adapter(), time.monotonic()
+    adapter, started = get_adapter("speech"), time.monotonic()
     if len(audio.data) > MAX_AUDIO_BYTES:
         _log(feature.name, adapter, started, "blocked")
         raise InputTooLong
@@ -252,7 +252,7 @@ def transcribe(
 
 def embedding_model_key() -> str:
     """Names the model that `embed` would use now: vectors of different keys never compare."""
-    adapter = get_adapter()
+    adapter = get_adapter("embeddings")
     return f"{adapter.provider}:{getattr(adapter, 'embedding_model', adapter.model)}"
 
 
@@ -262,7 +262,7 @@ def embed(actor: Actor, texts, *, reserved: bool = False, now: datetime | None =
     (signed-in Listing creation only)."""
     texts = tuple(texts)
     require_redacted(*texts)
-    adapter, started = get_adapter(), time.monotonic()
+    adapter, started = get_adapter("embeddings"), time.monotonic()
     logged = SimpleNamespace(
         provider=adapter.provider, model=getattr(adapter, "embedding_model", adapter.model)
     )

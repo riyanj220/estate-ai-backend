@@ -1,20 +1,44 @@
-"""Adapter selection by `settings.AI_PROVIDER`: the recorded stub (default) or Gemini."""
+"""Adapter selection by `settings`: the recorded stub (default), Gemini or Groq, chosen per job.
+
+`AI_PROVIDER` is the default for every job; `AI_LLM_PROVIDER`, `AI_SPEECH_PROVIDER` and
+`AI_EMBEDDING_PROVIDER` override it for one. Groq has no embedding model, so it cannot be the
+embedding provider.
+"""
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
 from apps.kernel.ai.gemini import gemini
+from apps.kernel.ai.groq import groq
 from apps.kernel.ai.stub import stub
 
-ADAPTERS = {"stub": stub, "gemini": gemini}
+ADAPTERS = {"stub": stub, "gemini": gemini, "groq": groq}
+PORTS = ("llm", "speech", "embeddings")
+_SETTING = {
+    "llm": "AI_LLM_PROVIDER",
+    "speech": "AI_SPEECH_PROVIDER",
+    "embeddings": "AI_EMBEDDING_PROVIDER",
+}
+_KEY = {"gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY"}
 
 
-def get_adapter():
-    """One object that implements the LLM, embeddings and speech ports."""
+def provider_name(port: str) -> str:
+    return getattr(settings, _SETTING[port], "") or settings.AI_PROVIDER
+
+
+def get_adapter(port: str = "llm"):
+    """The object that implements one port: "llm", "speech" or "embeddings"."""
+    if port not in PORTS:
+        raise ValueError("unknown AI port")
+    name = provider_name(port)
     try:
-        adapter = ADAPTERS[settings.AI_PROVIDER]
+        adapter = ADAPTERS[name]
     except KeyError:
-        raise ImproperlyConfigured("AI_PROVIDER names no known adapter.") from None
-    if adapter is gemini and not settings.GEMINI_API_KEY:
-        raise ImproperlyConfigured("AI_PROVIDER=gemini needs GEMINI_API_KEY.")
+        raise ImproperlyConfigured(f"{_SETTING[port]} names no known adapter.") from None
+    if port == "embeddings" and name == "groq":
+        raise ImproperlyConfigured(
+            "Groq has no embedding model: use gemini or stub for embeddings."
+        )
+    if name in _KEY and not getattr(settings, _KEY[name]):
+        raise ImproperlyConfigured(f"{name} needs {_KEY[name]}.")
     return adapter

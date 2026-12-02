@@ -181,7 +181,8 @@ def test_every_registry_schema_is_strict_and_small():
             assert len(json.dumps(schema)) < 8000
 
 
-def test_the_trial_stops_on_a_rejected_key_and_prints_no_secret(wire):
+def test_the_trial_stops_on_a_rejected_key_and_prints_no_secret(wire, settings):
+    settings.AI_PROVIDER = "gemini"
     wire.replies = [(403, {"error": FAKE_KEY})]
     out = StringIO()
     with pytest.raises(CommandError):
