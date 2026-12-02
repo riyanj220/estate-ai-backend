@@ -60,10 +60,11 @@ DESCRIPTION = Feature(  # shares the assistant's hourly limit
     account_scope="assistant_messages",
     reserved=True,
 )
+SEARCH_QUERY_CHARS = 500  # one request; a refinement also carries the one before it
 SEARCH_QUERY = Feature(
     "search_query",
     timeout=12.0,
-    max_chars=500,
+    max_chars=2 * SEARCH_QUERY_CHARS + 100,
     account_scope="ai_search_account",
     visitor_scope="ai_search_visitor",
 )

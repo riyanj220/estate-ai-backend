@@ -17884,11 +17884,20 @@ components:
           type: array
           items:
             type: string
+        understood:
+          type: string
+          description: One sentence of what was searched for, in the language the
+            buyer used.
+        question:
+          type: string
+          description: A question that would improve the search, if there is one.
       required:
       - message
       - notices
       - params
+      - question
       - status
+      - understood
       - unsupported
     SearchInterpretationStatusEnum:
       enum:
@@ -17905,6 +17914,11 @@ components:
           type: string
           minLength: 1
           description: The request in the buyer's words, at most 500 characters.
+        previous:
+          type: string
+          description: 'The request this one changes (''cheaper'', ''one more bedroom''),
+            if any: the answer then holds all the criteria that now apply. At most
+            the same length.'
       required:
       - query
     SecondFactor:

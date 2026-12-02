@@ -27,7 +27,7 @@ from apps.search import audio, interpretation
 
 logger = logging.getLogger("estate.search")
 
-MAX_QUERY = gateway.SEARCH_QUERY.max_chars
+MAX_QUERY = gateway.SEARCH_QUERY_CHARS
 USE_FILTERS = "Use the filters to search instead."
 UNREADABLE = f"We could not turn that into a search. {USE_FILTERS}"
 NOTHING_FOUND = f"We found no search criteria in that. {USE_FILTERS}"
@@ -57,22 +57,30 @@ class SearchResult:
         return self.interpreted
 
 
-def request_for(actor: Actor, query: str) -> LLMRequest:
+def request_for(actor: Actor, query: str, previous: str = "") -> LLMRequest:
+    """`previous` is the request this one refines, if any."""
+    text = f"Earlier request: {previous}\nNew request: {query}" if previous else query
     return LLMRequest(
         system=redact(interpretation.PROMPT, KnownValues()),
-        input=redact(query, known_values_for(actor)),
+        input=redact(text, known_values_for(actor)),
         schema=interpretation.schema(),
     )
 
 
 def interpret_query(
-    actor: Actor, query: str, *, visitor_key: str | None = None, now: datetime | None = None
+    actor: Actor,
+    query: str,
+    *,
+    previous: str = "",
+    visitor_key: str | None = None,
+    now: datetime | None = None,
 ) -> SearchResult:
-    """`query` is at most `MAX_QUERY` characters (`gateway.InputTooLong` otherwise). A Visitor
-    needs `visitor_key`. Raises `ratelimit.RateLimited` over the search limit."""
-    if len(query) > MAX_QUERY:  # before redaction, which has a limit of its own
+    """`query` and `previous` (the request being refined, optional) are each at most `MAX_QUERY`
+    characters (`gateway.InputTooLong` otherwise). A Visitor needs `visitor_key`. Raises
+    `ratelimit.RateLimited` over the search limit."""
+    if len(query) > MAX_QUERY or len(previous) > MAX_QUERY:  # before redaction
         raise gateway.InputTooLong
-    request = request_for(actor, query)
+    request = request_for(actor, query, previous)
     result = gateway.complete(
         actor, gateway.SEARCH_QUERY, request, visitor_key=visitor_key, now=now
     )

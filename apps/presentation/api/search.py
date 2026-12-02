@@ -16,7 +16,7 @@ from apps.kernel.ai import gateway
 from apps.kernel.upload_limit import body_too_large
 from apps.presentation.api.actors import get_actor
 from apps.presentation.api.authentication import enforce_csrf
-from apps.presentation.api.bodies import field_errors, single_field
+from apps.presentation.api.bodies import exact_fields, field_errors
 from apps.presentation.api.passwords import NoStoreMixin
 from apps.presentation.api.permissions import AllowPublic
 from apps.presentation.api.serializers import ErrorBodySerializer
@@ -26,6 +26,14 @@ from apps.search import services
 class SearchRequestSerializer(serializers.Serializer):
     query = serializers.CharField(
         help_text=f"The request in the buyer's words, at most {services.MAX_QUERY} characters."
+    )
+    previous = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        help_text=(
+            "The request this one changes ('cheaper', 'one more bedroom'), if any: the answer "
+            "then holds all the criteria that now apply. At most the same length."
+        ),
     )
 
 
@@ -47,18 +55,35 @@ class SearchInterpretationSerializer(serializers.Serializer):
         help_text="Parts of the request that were not searched for, in the buyer's words.",
     )
     notices = serializers.ListField(child=serializers.CharField())
+    understood = serializers.CharField(
+        allow_blank=True,
+        help_text="One sentence of what was searched for, in the language the buyer used.",
+    )
+    question = serializers.CharField(
+        allow_blank=True, help_text="A question that would improve the search, if there is one."
+    )
 
 
-def _query(data) -> str:
-    value = single_field(data, "query")
+def _text(values: dict, name: str, required: bool) -> str:
+    if name not in values:
+        if required:
+            raise field_errors({name: "required"})
+        return ""
+    value = values[name]
     if not isinstance(value, str):
-        raise field_errors({"query": "invalid"})
+        raise field_errors({name: "invalid"})
     value = value.strip()
-    if not value:
-        raise field_errors({"query": "blank"})
+    if not value and required:
+        raise field_errors({name: "blank"})
     if len(value) > services.MAX_QUERY:
-        raise field_errors({"query": "too_long"})
+        raise field_errors({name: "too_long"})
     return value
+
+
+def _query(data) -> tuple[str, str]:
+    """The request and, when it refines an earlier one, that request."""
+    values = exact_fields(data, ("query", "previous"))
+    return _text(values, "query", True), _text(values, "previous", False)
 
 
 class PublicSearchView(NoStoreMixin, APIView):
@@ -84,11 +109,11 @@ class PublicSearchView(NoStoreMixin, APIView):
     def post(self, request):
         enforce_csrf(request)
         actor = get_actor(request)
-        query = _query(request.data)
+        query, previous = _query(request.data)
         visitor_key = None
         if actor.account_id is None:
             visitor_key = ratelimit.client_key(actor, request, "client")
-        result = services.interpret_query(actor, query, visitor_key=visitor_key)
+        result = services.interpret_query(actor, query, previous=previous, visitor_key=visitor_key)
         read = result.read
         return Response(
             SearchInterpretationSerializer(
@@ -98,6 +123,8 @@ class PublicSearchView(NoStoreMixin, APIView):
                     "params": read.params if result.interpreted else {},
                     "unsupported": list(read.unsupported),
                     "notices": list(read.notices) if result.interpreted else [],
+                    "understood": read.understood if result.interpreted else "",
+                    "question": read.question if result.interpreted else "",
                 }
             ).data
         )

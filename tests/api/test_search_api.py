@@ -65,6 +65,8 @@ def test_one_model_call_gives_filters_for_the_public_list():
         "params": {"purpose": "sale", "category": "house", "bedrooms_min": "4"},
         "unsupported": ["near a metro station"],
         "notices": [],
+        "understood": "",
+        "question": "",
     }
     assert [r.port for r in stub.requests] == ["llm"] and stub.requests[0].schema
     assert AiRequestLog.objects.get().feature == "search_query"
@@ -172,3 +174,40 @@ def test_the_query_and_the_answer_are_not_logged(caplog):
     logged = " ".join(f"{r.getMessage()} {r.__dict__}" for r in caplog.records)
     assert "zebrawood" not in logged
     assert "search_interpretation_clean" in logged
+
+
+def test_the_buyer_reads_what_was_understood_and_may_be_asked_one_question():
+    body = ask(
+        "teen bedroom ka ghar kiraye par",
+        purpose="rent",
+        categories=["house"],
+        numbers=[number("bedrooms", "at_least", "3")],
+        understood="Kiraye ke liye 3 bedroom ka ghar.",
+        question="Aapka budget kitna hai?",
+    )
+    assert body["understood"] == "Kiraye ke liye 3 bedroom ka ghar."
+    assert body["question"] == "Aapka budget kitna hai?"
+
+
+def test_a_sentence_with_a_link_or_a_placeholder_is_not_shown():
+    body = ask(
+        "house",
+        categories=["house"],
+        understood="See http://example.com for a house",
+        question="Write to a@b.com [EMAIL_1]?",
+    )
+    assert body["understood"] == "" and body["question"] == ""
+
+
+def test_a_refinement_sends_the_earlier_request_with_the_new_one():
+    stub.reply = json.dumps({"categories": ["house"]})
+    response = post({"query": "ek aur bedroom", "previous": "3 bedroom house in Clifton"})
+    assert response.status_code == 200
+    sent = stub.requests[0].texts[-1]
+    assert "Earlier request: 3 bedroom house in Clifton" in sent and "ek aur bedroom" in sent
+
+
+def test_a_refinement_may_not_be_longer_than_a_request():
+    response = post({"query": "house", "previous": "x" * 501})
+    assert response.status_code == 400
+    assert post({"query": "house", "previous": 3}).status_code == 400

@@ -62,7 +62,7 @@ def test_an_unknown_provider_is_refused(settings):
 
 
 @pytest.mark.parametrize(
-    ("feature", "limit"), [(gateway.ASSISTANT_TURN, 2000), (gateway.SEARCH_QUERY, 500)]
+    ("feature", "limit"), [(gateway.ASSISTANT_TURN, 2000), (gateway.SEARCH_QUERY, 1100)]
 )
 def test_input_caps_count_the_text_as_typed(recorded_stub, feature, limit):
     assert gateway.complete(someone(), feature, request("a" * limit), now=NOW).ok
