@@ -215,3 +215,11 @@ def test_the_labelled_questions_on_the_stub_baseline(indexed):
     summary = next(line for line in out.getvalue().splitlines() if "in the top 3" in line)
     hits = int(summary.split(": ")[1].split("/")[0])
     assert hits >= 32, out.getvalue()
+
+
+def test_every_embedding_provider_has_a_not_found_threshold():
+    from apps.catalog import selectors as catalog_selectors
+    from apps.kernel.ai.adapters import ADAPTERS
+
+    embedders = {name for name, a in ADAPTERS.items() if name != "groq"}  # Groq has no embeddings
+    assert embedders <= set(catalog_selectors.KNOWLEDGE_MIN_SCORE)

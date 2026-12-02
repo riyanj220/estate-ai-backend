@@ -194,8 +194,9 @@ def admin_amenities(actor: Actor) -> list[AdminAmenity]:
 KNOWLEDGE_TOP = 3
 KNOWLEDGE_MAX_QUESTION = 2000  # the assistant message cap
 # Cosine similarity below which a passage does not answer, per embedding provider. The Gemini
-# value is provisional: calibrate it with `manage.py evaluate_knowledge`.
-KNOWLEDGE_MIN_SCORE = {"stub": 0.34, "gemini": 0.65}
+# value is provisional: calibrate it with `manage.py evaluate_knowledge`. Local: lowest correct
+# score 0.406, highest off-topic 0.348 on the 40 labelled questions.
+KNOWLEDGE_MIN_SCORE = {"stub": 0.34, "gemini": 0.65, "local": 0.38}
 KNOWLEDGE_NOTICE = "General information only. It does not verify any approval, title or possession."
 _KNOWLEDGE_MESSAGES = {
     "found": "",
