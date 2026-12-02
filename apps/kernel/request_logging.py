@@ -25,6 +25,7 @@ ALLOWED_FIELDS = (
     "status",
     "duration_ms",
     "exception_class",
+    "category",
     "handler",
 )
 
