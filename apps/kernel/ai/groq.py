@@ -128,7 +128,16 @@ class GroqAdapter:
         return text.strip()
 
     def _chat(self, body: dict, timeout: float) -> dict:
-        return request_json(f"{BASE_URL}/chat/completions", _headers(), body, timeout=timeout)
+        """One chat call. Each Groq model has its own free per-minute allowance, so a model that
+        is over its limit (429) is retried once on the fallback model, if one is configured."""
+        url = f"{BASE_URL}/chat/completions"
+        try:
+            return request_json(url, _headers(), body, timeout=timeout)
+        except ProviderError as error:
+            fallback = settings.GROQ_FALLBACK_MODEL
+            if error.category != "quota" or not fallback or fallback == body["model"]:
+                raise
+        return request_json(url, _headers(), {**body, "model": fallback}, timeout=timeout)
 
 
 groq = GroqAdapter()

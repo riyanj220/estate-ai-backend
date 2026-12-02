@@ -127,6 +127,8 @@ AI_SPEECH_PROVIDER = env("AI_SPEECH_PROVIDER", "")
 AI_EMBEDDING_PROVIDER = env("AI_EMBEDDING_PROVIDER", "")
 GROQ_API_KEY = env("GROQ_API_KEY", "")  # secret: never log or print it
 GROQ_MODEL = env("GROQ_MODEL", "openai/gpt-oss-20b")
+# Another Groq model with its own free allowance, tried once when GROQ_MODEL is over its limit.
+GROQ_FALLBACK_MODEL = env("GROQ_FALLBACK_MODEL", "openai/gpt-oss-120b")
 GROQ_SPEECH_MODEL = env("GROQ_SPEECH_MODEL", "whisper-large-v3-turbo")
 # The free local embedding model (fastembed, no key). It is downloaded once by the command
 # `download_embedding_model`; the server only ever reads the files from LOCAL_MODEL_DIR.

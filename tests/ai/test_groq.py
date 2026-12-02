@@ -60,6 +60,7 @@ class FakeWire:
 def wire(monkeypatch, settings):
     settings.GROQ_API_KEY = KEY
     settings.GROQ_MODEL = "groq-test-model"
+    settings.GROQ_FALLBACK_MODEL = "groq-test-fallback"
     settings.GROQ_SPEECH_MODEL = "groq-test-whisper"
     fake = FakeWire()
     monkeypatch.setattr(transport, "_connect", fake)
@@ -116,7 +117,8 @@ def test_a_schema_the_model_refuses_falls_back_to_a_json_object(wire):
         ((200, answer("")), "invalid_response"),
     ],
 )
-def test_failures_carry_a_category_only(wire, reply, category):
+def test_failures_carry_a_category_only(wire, settings, reply, category):
+    settings.GROQ_FALLBACK_MODEL = ""  # the fallback has its own tests
     wire.replies = [reply]
     with pytest.raises(ProviderError) as caught:
         groq.complete(request(), timeout=5)
@@ -167,3 +169,24 @@ def test_each_job_has_its_own_provider(settings):
         adapters.get_adapter("llm")
     with pytest.raises(ValueError):
         adapters.get_adapter("video")
+
+
+def test_a_model_over_its_limit_is_retried_once_on_the_fallback_model(wire):
+    wire.replies = [(429, {}), (200, answer("done"))]
+    assert groq.complete(request(), timeout=5).text == "done"
+    assert [wire.json_body(i)["model"] for i in (0, 1)] == ["groq-test-model", "groq-test-fallback"]
+
+
+def test_the_fallback_that_is_also_over_its_limit_is_a_quota_error(wire):
+    wire.replies = [(429, {}), (429, {})]
+    with pytest.raises(ProviderError) as raised:
+        groq.complete(request(), timeout=5)
+    assert raised.value.category == "quota"
+
+
+def test_no_fallback_means_the_first_quota_error_stands(wire, settings):
+    settings.GROQ_FALLBACK_MODEL = ""
+    wire.replies = [(429, {})]
+    with pytest.raises(ProviderError):
+        groq.complete(request(), timeout=5)
+    assert len(wire.sent) == 1
