@@ -141,7 +141,13 @@ def _call(feature: str, adapter, started: float, timeout: float, fn) -> AiResult
     except Exception as exc:  # the class only: a provider's message may echo the request
         logger.warning(
             "ai_call_failed",
-            extra={"event": "ai_call_failed", "exception_class": type(exc).__name__},
+            extra={
+                "event": "ai_call_failed",
+                "exception_class": type(exc).__name__,
+                # a provider error carries only a category ("quota", "auth", ...) and a status
+                "category": getattr(exc, "category", None),
+                "status": getattr(exc, "status", None),
+            },
         )
         # an adapter may give up on its own socket just before the wait above does
         outcome = "timeout" if getattr(exc, "category", None) == "timeout" else "error"
