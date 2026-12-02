@@ -10,7 +10,7 @@ Run these in `estate-ai-backend`. They use your hosted database, storage and mai
 | What | Command |
 | --- | --- |
 | Run the whole app | `./app start` |
-| After new code arrives | `./app update` |
+| After new code arrives | `./app update` (installs packages including the local AI model library, and migrates) |
 | Reload sample data (set `SEED_ALLOWED=true` first) | `./app seed fresh` |
 | Create an administrator | `./app admin you@example.com` |
 | Check database, storage and mail | `./app check` |
@@ -178,3 +178,10 @@ docker compose down -v
 ```
 
 Then follow section 3, skipping the `.env` step.
+
+## Search by meaning (local embeddings)
+
+One time, after `./app update`: `./app manage download_embedding_model` (about 240 MB), set
+`AI_EMBEDDING_PROVIDER=local` in `.env.hosted`, then `./app manage index_listings` (and
+`./app manage rebuild_knowledge_index` for the assistant). Plain `uv sync` removes the library;
+use `./app update`.

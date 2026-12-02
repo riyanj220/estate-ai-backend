@@ -44,7 +44,7 @@ command="${1:-}"
 case "$command" in
   start) serve_both scripts/hosted.sh serve ;;
   update)
-    uv sync --frozen
+    uv sync --frozen --extra local-ai
     (cd "$frontend" && npm install --no-audit --no-fund)
     scripts/hosted.sh migrate --database=migrator
     scripts/hosted.sh explain_price_estimates

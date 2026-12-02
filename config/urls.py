@@ -162,7 +162,11 @@ from apps.presentation.api.registrations import AgencyRegistrationView, Individu
 from apps.presentation.api.registry import RegistryView
 from apps.presentation.api.reports import ConversationReportsView, ListingReportsView, OwnReportView
 from apps.presentation.api.schema import PublicSchemaView
-from apps.presentation.api.search import PublicSearchTranscriptionView, PublicSearchView
+from apps.presentation.api.search import (
+    PublicSearchTranscriptionView,
+    PublicSearchView,
+    PublicSearchWhyView,
+)
 from apps.presentation.api.sessions import AdminSessionView, CsrfView, MeView, SessionView
 from apps.presentation.api.support import (
     SupportRequestDetailView,
@@ -613,6 +617,7 @@ urlpatterns = [
     ),
     path("api/v1/public/filters", PublicFiltersView.as_view(), name="public-filters"),
     path("api/v1/public/search", PublicSearchView.as_view(), name="public-search"),
+    path("api/v1/public/search/why", PublicSearchWhyView.as_view(), name="public-search-why"),
     path(
         "api/v1/public/search/transcription",
         PublicSearchTranscriptionView.as_view(),

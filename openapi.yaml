@@ -10657,6 +10657,68 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/public/search/why:
+    post:
+      operationId: explain_search_match
+      description: 'Public; needs `X-CSRFToken`. Body: `listing_id` and `meaning`
+        (the `meaning` of an `interpret_search` answer). Answers with the sentence
+        of the Listing''s public description closest to that meaning, or an empty
+        one. Uses the search limits (`429` with `Retry-After`). `404 not_found` for
+        a Listing that is not public.'
+      summary: Why a Listing matched what the buyer described
+      tags:
+      - public
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WhyRequestRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Why'
+          description: The closest sentence
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: '`validation_error`'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: '`forbidden`: CSRF token'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: '`not_found`'
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: '`throttled`'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/reference/amenities:
     get:
       operationId: list_amenities
@@ -18551,6 +18613,27 @@ components:
             bytes).
       required:
       - audio
+    Why:
+      type: object
+      properties:
+        sentence:
+          type: string
+          description: The sentence of the Listing's description closest to the wish;
+            may be empty.
+      required:
+      - sentence
+    WhyRequestRequest:
+      type: object
+      properties:
+        listing_id:
+          type: string
+          format: uuid
+        meaning:
+          type: string
+          minLength: 1
+      required:
+      - listing_id
+      - meaning
     _AgencySummary:
       type: object
       properties:

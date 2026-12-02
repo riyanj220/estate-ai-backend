@@ -120,3 +120,28 @@ def test_the_search_answer_carries_matches_for_the_soft_wishes():
     body = response.json()
     assert body["meaning"] == "quiet family friendly garden"
     assert body["matches"][0]["id"] == quiet
+
+
+def test_why_is_the_closest_sentence_of_the_listings_own_description():
+    quiet, busy, other = three()
+    set_text(
+        quiet,
+        description="Close to the market and shops. A quiet street with a family friendly garden.",
+    )
+    response = Client().post(
+        "/api/v1/public/search/why",
+        json.dumps({"listing_id": quiet, "meaning": "quiet family friendly garden"}),
+        "application/json",
+    )
+    assert response.status_code == 200, response.content
+    assert response.json() == {"sentence": "A quiet street with a family friendly garden."}
+
+
+def test_why_has_no_sentence_when_nothing_is_close_and_is_404_for_a_hidden_listing():
+    quiet, *_ = three()
+    post = lambda body: Client().post(  # noqa: E731
+        "/api/v1/public/search/why", json.dumps(body), "application/json"
+    )
+    assert post({"listing_id": quiet, "meaning": "swimming pool"}).json() == {"sentence": ""}
+    assert post({"listing_id": str(uuid.uuid4()), "meaning": "garden"}).status_code == 404
+    assert post({"listing_id": quiet}).status_code == 400

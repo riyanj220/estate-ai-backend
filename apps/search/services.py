@@ -24,8 +24,9 @@ from apps.kernel.ai import gateway
 from apps.kernel.ai.known_values import known_values_for
 from apps.kernel.ai.ports import Audio, LLMRequest
 from apps.kernel.ai.redaction import KnownValues, redact
+from apps.listings import selectors as listings
 from apps.search import audio, interpretation
-from apps.search.semantic import ranking
+from apps.search.semantic import ranking, why
 
 logger = logging.getLogger("estate.search")
 
@@ -127,6 +128,20 @@ def match_by_meaning(actor: Actor, read: interpretation.Interpretation) -> ranki
             extra={"event": "search_ranking_failure", "exception_class": type(exc).__name__},
         )
         return ranking.Ranked()
+
+
+def why_it_matches(actor: Actor, listing_id, meaning: str) -> str:
+    """The sentence of the Listing's public description closest to `meaning`, or "". Raises
+    `DomainError("not_found")` for a Listing that is not public."""
+    entry = listings.public_detail(actor, listing_id)
+    try:
+        return why.best_sentence(actor, entry, meaning)
+    except Exception as exc:  # the matches stand without a reason
+        logger.warning(
+            "search_why_failure",
+            extra={"event": "search_why_failure", "exception_class": type(exc).__name__},
+        )
+        return ""
 
 
 # The provider marks sounds that are not words, as in "<noise>" or "[inaudible]".

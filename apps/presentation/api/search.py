@@ -4,7 +4,7 @@ The request is in a POST body, never a URL. The answer is the interpretation onl
 parameters to give `GET /api/v1/public/listings`, which does the searching. A voice search first
 turns its recording into a transcript, which the buyer confirms and sends as a text search."""
 
-from drf_spectacular.utils import OpenApiResponse, extend_schema
+from drf_spectacular.utils import OpenApiResponse, extend_schema, inline_serializer
 from rest_framework import serializers
 from rest_framework.exceptions import ErrorDetail
 from rest_framework.parsers import MultiPartParser
@@ -226,4 +226,52 @@ class PublicSearchTranscriptionView(NoStoreMixin, APIView):
                     "message": result.message,
                 }
             ).data
+        )
+
+
+class WhySerializer(serializers.Serializer):
+    sentence = serializers.CharField(
+        allow_blank=True,
+        help_text="The sentence of the Listing's description closest to the wish; may be empty.",
+    )
+
+
+class PublicSearchWhyView(NoStoreMixin, APIView):
+    permission_classes = [AllowPublic]
+
+    @extend_schema(
+        operation_id="explain_search_match",
+        summary="Why a Listing matched what the buyer described",
+        description=(
+            "Public; needs `X-CSRFToken`. Body: `listing_id` and `meaning` (the `meaning` of an "
+            "`interpret_search` answer). Answers with the sentence of the Listing's public "
+            "description closest to that meaning, or an empty one. Uses the search limits "
+            "(`429` with `Retry-After`). `404 not_found` for a Listing that is not public."
+        ),
+        request=inline_serializer(
+            "WhyRequest",
+            {"listing_id": serializers.UUIDField(), "meaning": serializers.CharField()},
+        ),
+        responses={
+            200: OpenApiResponse(WhySerializer, description="The closest sentence"),
+            400: OpenApiResponse(ErrorBodySerializer, description="`validation_error`"),
+            403: OpenApiResponse(ErrorBodySerializer, description="`forbidden`: CSRF token"),
+            404: OpenApiResponse(ErrorBodySerializer, description="`not_found`"),
+            429: OpenApiResponse(ErrorBodySerializer, description="`throttled`"),
+        },
+    )
+    def post(self, request):
+        enforce_csrf(request)
+        actor = get_actor(request)
+        values = exact_fields(request.data, ("listing_id", "meaning"))
+        meaning = _text(values, "meaning", True)
+        listing_id = values.get("listing_id")
+        if not isinstance(listing_id, str):
+            raise field_errors({"listing_id": "invalid"})
+        scope = "ai_search_account" if actor.account_id else "ai_search_visitor"
+        decision = ratelimit.hit_client(scope, actor, request)
+        if not decision.allowed:
+            raise ratelimit.RateLimited(decision.retry_after)
+        return Response(
+            WhySerializer({"sentence": services.why_it_matches(actor, listing_id, meaning)}).data
         )
