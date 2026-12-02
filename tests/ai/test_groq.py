@@ -28,7 +28,7 @@ class FakeWire:
     """Scripted (status, body) replies; records the host, path, headers and raw body sent."""
 
     def __init__(self):
-        self.replies, self.sent = [], []
+        self.replies, self.sent, self.retry_after = [], [], None
 
     def __call__(self, host, timeout):
         wire = self
@@ -45,6 +45,7 @@ class FakeWire:
                         return json.dumps(body).encode()
 
                 Response.status = status
+                Response.getheader = staticmethod(lambda name: wire.retry_after)
                 return Response()
 
             def close(self):
@@ -190,3 +191,21 @@ def test_no_fallback_means_the_first_quota_error_stands(wire, settings):
     with pytest.raises(ProviderError):
         groq.complete(request(), timeout=5)
     assert len(wire.sent) == 1
+
+
+def test_both_models_over_their_limit_wait_a_brief_retry_after_once(wire, monkeypatch):
+    waited = []
+    monkeypatch.setattr("apps.kernel.ai.groq.time.sleep", waited.append)
+    wire.retry_after = "2"
+    wire.replies = [(429, {}), (429, {}), (200, answer("done"))]
+    assert groq.complete(request(), timeout=5).text == "done"
+    assert waited == [2.2] and len(wire.sent) == 3
+
+
+def test_a_long_retry_after_is_not_waited_for(wire, monkeypatch):
+    monkeypatch.setattr("apps.kernel.ai.groq.time.sleep", lambda _s: pytest.fail("waited"))
+    wire.retry_after = "40"
+    wire.replies = [(429, {}), (429, {})]
+    with pytest.raises(ProviderError) as raised:
+        groq.complete(request(), timeout=5)
+    assert raised.value.category == "quota" and raised.value.retry_after == 40.0

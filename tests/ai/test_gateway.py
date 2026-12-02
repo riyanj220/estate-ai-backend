@@ -12,6 +12,7 @@ from apps.kernel.actor import Actor
 from apps.kernel.ai import adapters, budget, gateway
 from apps.kernel.ai.ports import Audio, LLMRequest
 from apps.kernel.ai.redaction import KnownValues, redact
+from apps.kernel.ai.transport import ProviderError
 from apps.kernel.errors import DomainError
 from apps.kernel.models import AiBudgetLedger, AiRequestLog
 
@@ -213,3 +214,22 @@ def test_oversized_audio_is_refused(recorded_stub):
     with pytest.raises(gateway.InputTooLong):
         gateway.transcribe(someone(), audio, now=NOW)
     assert not recorded_stub.requests
+
+
+def test_a_provider_over_its_allowance_is_busy_not_broken(recorded_stub):
+    recorded_stub.fail_with = ProviderError("quota", 429)
+    result = gateway.complete(someone(), gateway.SEARCH_QUERY, request("hello"), now=NOW)
+    assert (result.outcome, result.message) == ("busy", gateway.MESSAGES["busy"])
+    assert logged()[0][3] == "error"  # logged as an ordinary error
+
+
+def test_the_assistant_may_use_another_provider_than_the_rest(settings):
+    settings.AI_PROVIDER = "stub"
+    settings.AI_LLM_PROVIDER = ""
+    settings.AI_ASSISTANT_PROVIDER = ""
+    assert adapters.provider_name("assistant") == "stub"
+    settings.AI_LLM_PROVIDER = "stub"
+    settings.AI_ASSISTANT_PROVIDER = "gemini"
+    assert (
+        adapters.provider_name("assistant") == "gemini" and adapters.provider_name("llm") == "stub"
+    )

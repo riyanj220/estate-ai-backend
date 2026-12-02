@@ -42,10 +42,12 @@ class Feature:
     account_scope: str | None = None
     visitor_scope: str | None = None
     reserved: bool = False  # may use the budget kept for signed-in Listing creation
+    port: str = "llm"  # which language-model setting serves it ("assistant" may differ)
 
 
 ASSISTANT_TURN = Feature(
     "assistant_turn",
+    port="assistant",
     timeout=20.0,
     max_chars=2000,
     signed_in_only=True,
@@ -54,6 +56,7 @@ ASSISTANT_TURN = Feature(
 )
 DESCRIPTION = Feature(  # shares the assistant's hourly limit
     "listing_description",
+    port="assistant",
     timeout=20.0,
     max_chars=2000,
     signed_in_only=True,
@@ -79,6 +82,7 @@ MESSAGES = {
     "fallback": "The AI feature is unavailable right now. You can continue without it.",
     "error": "The AI feature is unavailable right now. You can continue without it.",
     "timeout": "The AI service took too long. You can continue without it.",
+    "busy": "The AI is busy for a moment. Please try again in a few seconds.",
     "blocked": "You have reached the AI usage limit for now. Continue without it or try later.",
     "budget_exhausted": (
         "Today's AI capacity is used up. Continue without it or try again tomorrow."
@@ -124,7 +128,8 @@ def _log(feature: str, adapter, started: float, outcome: str) -> None:
 def _fallback(
     feature: str, adapter, started: float, outcome: str, retry_after=0, status=None
 ) -> AiResult:
-    _log(feature, adapter, started, outcome)
+    # "busy" (a provider over its free allowance) is logged as an ordinary error
+    _log(feature, adapter, started, "error" if outcome == "busy" else outcome)
     return AiResult(outcome, message=MESSAGES[outcome], retry_after=retry_after, status=status)
 
 
@@ -150,7 +155,8 @@ def _call(feature: str, adapter, started: float, timeout: float, fn) -> AiResult
             },
         )
         # an adapter may give up on its own socket just before the wait above does
-        outcome = "timeout" if getattr(exc, "category", None) == "timeout" else "error"
+        category = getattr(exc, "category", None)
+        outcome = {"timeout": "timeout", "quota": "busy"}.get(category, "error")
         return _fallback(feature, adapter, started, outcome, status=getattr(exc, "status", None))
     _log(feature, adapter, started, "success")
     return AiResult("success", value)
@@ -214,7 +220,7 @@ def complete(
     require_redacted(*request.texts())
     if feature.signed_in_only:
         require_signed_in(actor)
-    adapter, started = get_adapter("llm"), time.monotonic()
+    adapter, started = get_adapter(feature.port), time.monotonic()
     if feature.max_chars is not None and request.input.source_length > feature.max_chars:
         _log(feature.name, adapter, started, "blocked")
         raise InputTooLong

@@ -123,6 +123,7 @@ DAPHNE_WEBSOCKET_MAX_MESSAGE_SIZE = 1024
 AI_PROVIDER = env("AI_PROVIDER", "stub")
 # One provider per job; each falls back to AI_PROVIDER when empty (`kernel.ai.adapters`).
 AI_LLM_PROVIDER = env("AI_LLM_PROVIDER", "")
+AI_ASSISTANT_PROVIDER = env("AI_ASSISTANT_PROVIDER", "")  # empty: the same as AI_LLM_PROVIDER
 AI_SPEECH_PROVIDER = env("AI_SPEECH_PROVIDER", "")
 AI_EMBEDDING_PROVIDER = env("AI_EMBEDDING_PROVIDER", "")
 GROQ_API_KEY = env("GROQ_API_KEY", "")  # secret: never log or print it

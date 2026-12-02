@@ -28,7 +28,7 @@ from apps.presentation.api.permissions import RequireSignedIn
 from apps.presentation.api.serializers import ErrorBodySerializer
 
 TURN_BODY = ("message", "client_turn_id")
-OUTCOMES = ["success", "fallback", "error", "timeout", "budget_exhausted"]
+OUTCOMES = ["success", "fallback", "error", "timeout", "budget_exhausted", "busy"]
 
 
 class AssistantSourceSerializer(serializers.Serializer):

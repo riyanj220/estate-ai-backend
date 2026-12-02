@@ -31,7 +31,7 @@ from tests.listings.support import ready_draft
 
 FAULTS = {
     "unavailable": "error",
-    "rate_limited": "error",
+    "rate_limited": "busy",
     "provider_timeout": "timeout",
     "slow": "timeout",
     "flag_off": "fallback",

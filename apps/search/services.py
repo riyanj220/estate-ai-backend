@@ -37,6 +37,7 @@ NOTHING_FOUND = f"We found no search criteria in that. {USE_FILTERS}"
 _FAILED = {
     "timeout": f"Search by description took too long. {USE_FILTERS}",
     "budget_exhausted": f"Today's AI capacity is used up. {USE_FILTERS}",
+    "busy": f"Search by description is busy for a moment; try again shortly. {USE_FILTERS}",
 }
 UNAVAILABLE = f"Search by description is unavailable right now. {USE_FILTERS}"
 
@@ -44,6 +45,7 @@ TYPE_INSTEAD = "Type your search instead."
 _VOICE_FAILED = {
     "timeout": f"Voice search took too long. {TYPE_INSTEAD}",
     "budget_exhausted": f"Today's AI capacity is used up. {TYPE_INSTEAD}",
+    "busy": f"Voice search is busy for a moment; try again in a few seconds. {TYPE_INSTEAD}",
 }
 VOICE_UNAVAILABLE = f"Voice search is unavailable right now. {TYPE_INSTEAD}"
 NOT_HEARD = f"We did not hear a search in that. {TYPE_INSTEAD}"

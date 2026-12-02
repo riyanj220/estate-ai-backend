@@ -15758,6 +15758,7 @@ components:
       - error
       - timeout
       - budget_exhausted
+      - busy
       type: string
       description: |-
         * `success` - success
@@ -15765,6 +15766,7 @@ components:
         * `error` - error
         * `timeout` - timeout
         * `budget_exhausted` - budget_exhausted
+        * `busy` - busy
     OwnClosure:
       type: object
       properties:

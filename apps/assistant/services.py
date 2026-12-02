@@ -45,7 +45,7 @@ logger = logging.getLogger("estate.assistant")
 MAX_MESSAGE = gateway.ASSISTANT_TURN.max_chars
 MAX_REPLY = 4000
 MAX_TURNS = 200  # per session: history must not grow without bound
-HISTORY_TURNS = 6  # earlier turns the model sees
+HISTORY_TURNS = 3  # earlier turns the model sees (each costs free-tier tokens)
 ABANDONED_AFTER = timedelta(seconds=90)  # longer than retrieval plus the model call can take
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\ud800-\udfff]")
 # Only a message that asks something is worth an embedding request on a free tier.
@@ -89,7 +89,7 @@ class DescriptionResult:
     left_out: tuple[str, ...] = ()  # fields not used because they are not confirmed
 
 
-def language_of(session: AssistantSession) -> str:
+def _language_of(session: AssistantSession) -> str:
     """The language the Seller last wrote in (`en`, `roman_urdu` or `urdu`), for the questions."""
     last = session.turns.exclude(reply_text="").order_by("-sequence").first()
     return localized.pick(last.result.get("language", "en") if last else "en")
@@ -310,7 +310,7 @@ def _tap(actor, session, listing, turn, pending, text: str) -> TurnResult | None
         view = listings.apply_updates(actor, listing.id, listing.revision, updates, Origin.AI)
     except (listings.StaleRevision, listings.FieldsInvalid):
         return None
-    spoken = language_of(session)
+    spoken = _language_of(session)
     replies = localized.SAVED[spoken]
     reply = replies[turn.sequence % len(replies)]
     applied = [{"field": name, "value": value} for name, value in updates.items()]
@@ -334,7 +334,7 @@ def _skip(session, listing, turn, pending) -> TurnResult:
         session.skipped = sorted({*session.skipped, *names})
         session.save(update_fields=["skipped"])
     what = ", ".join(planner.label(n) for n in names) or "that"
-    spoken = language_of(session)
+    spoken = _language_of(session)
     replies = localized.SKIPPED[spoken]
     reply = replies[turn.sequence % len(replies)].format(what=what.capitalize())
     result = {

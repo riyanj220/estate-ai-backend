@@ -15,9 +15,10 @@ from apps.kernel.ai.local import local
 from apps.kernel.ai.stub import stub
 
 ADAPTERS = {"stub": stub, "gemini": gemini, "groq": groq, "local": local}
-PORTS = ("llm", "speech", "embeddings")
+PORTS = ("llm", "assistant", "speech", "embeddings")
 _SETTING = {
     "llm": "AI_LLM_PROVIDER",
+    "assistant": "AI_ASSISTANT_PROVIDER",
     "speech": "AI_SPEECH_PROVIDER",
     "embeddings": "AI_EMBEDDING_PROVIDER",
 }
@@ -25,7 +26,12 @@ _KEY = {"gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY"}
 
 
 def provider_name(port: str) -> str:
-    return getattr(settings, _SETTING[port], "") or settings.AI_PROVIDER
+    """The provider of one job; the listing assistant follows the language model unless
+    `AI_ASSISTANT_PROVIDER` names another (a heavier job may need a roomier free allowance)."""
+    named = getattr(settings, _SETTING[port], "")
+    if not named and port == "assistant":
+        named = getattr(settings, _SETTING["llm"], "")
+    return named or settings.AI_PROVIDER
 
 
 def get_adapter(port: str = "llm"):

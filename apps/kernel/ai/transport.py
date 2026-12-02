@@ -17,10 +17,22 @@ _CATEGORIES = {400: "bad_request", 401: "auth", 403: "auth", 404: "not_found", 4
 
 
 class ProviderError(Exception):
-    def __init__(self, category: str, status: int | None = None) -> None:
+    def __init__(
+        self, category: str, status: int | None = None, retry_after: float | None = None
+    ) -> None:
         super().__init__(f"provider error: {category}" + (f" ({status})" if status else ""))
         self.category = category
         self.status = status
+        self.retry_after = retry_after  # seconds the provider asked us to wait, when it said
+
+
+def _seconds(value) -> float | None:
+    """A `Retry-After` header as seconds (whole seconds only; a date is ignored)."""
+    try:
+        seconds = float(value)
+    except (TypeError, ValueError):
+        return None
+    return seconds if 0 <= seconds < 3600 else None
 
 
 def _connect(host: str, timeout: float) -> http.client.HTTPSConnection:
@@ -61,8 +73,8 @@ def request_json(
     if upload is not None:
         payload, content_type = _multipart(*upload)
     else:
-        payload = None if body is None else json.dumps(body).encode()
-    status, raw, failure = 0, b"", None
+        payload = None if body is None else json.dumps(body, separators=(",", ":")).encode()
+    status, raw, failure, waited = 0, b"", None, None
     try:
         connection = _connect(parts.hostname, timeout)
         try:
@@ -74,6 +86,7 @@ def request_json(
             )
             response = connection.getresponse()
             status = response.status
+            waited = _seconds(getattr(response, "getheader", lambda _name: None)("retry-after"))
             raw = response.read(MAX_RESPONSE_BYTES + 1)
         finally:
             connection.close()
@@ -85,7 +98,7 @@ def request_json(
         raise ProviderError(failure)
     if status != 200:
         category = _CATEGORIES.get(status, "server" if status >= 500 else "http")
-        raise ProviderError(category, status)
+        raise ProviderError(category, status, waited)
     try:
         data = json.loads(raw) if len(raw) <= MAX_RESPONSE_BYTES else None
     except ValueError:
