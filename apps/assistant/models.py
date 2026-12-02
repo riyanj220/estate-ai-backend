@@ -16,6 +16,8 @@ class AssistantSession(models.Model):
     schema_version = models.PositiveIntegerField()  # of the extraction schema
     created_at = models.DateTimeField()
     closed_at = models.DateTimeField(null=True)
+    # field ids the Seller chose to leave for the form: the assistant does not ask for them again
+    skipped = models.JSONField(default=list)
 
     class Meta:
         indexes = [models.Index(fields=["listing_id"], name="assistant_session_listing")]

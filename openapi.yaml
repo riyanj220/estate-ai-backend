@@ -12324,12 +12324,39 @@ components:
         in_form:
           type: boolean
           description: True when only the manual form can set it.
+        hint:
+          type: string
+          description: An example of how to answer, in friendly words.
+        choices:
+          type: array
+          items:
+            type: string
+          description: Answers to offer as buttons; each is sent as the Seller's message.
+        suggestion:
+          type: string
+          description: A title made from the Draft's facts, to accept with one tap.
+        done:
+          type: integer
+          description: Required details filled in so far.
+        total:
+          type: integer
+          description: Required details the Draft needs in all.
+        skippable:
+          type: boolean
+          description: True when the Seller may answer "Skip for now" to leave it
+            for the form.
       required:
+      - choices
+      - done
       - fields_asked
+      - hint
       - in_form
       - kind
       - optional
       - question
+      - skippable
+      - suggestion
+      - total
     AssistantNextStepKindEnum:
       enum:
       - required

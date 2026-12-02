@@ -58,6 +58,21 @@ class AssistantNextStepSerializer(serializers.Serializer):
         child=serializers.CharField(), help_text="Missing optional fields the Seller may add."
     )
     in_form = serializers.BooleanField(help_text="True when only the manual form can set it.")
+    hint = serializers.CharField(
+        allow_blank=True, help_text="An example of how to answer, in friendly words."
+    )
+    choices = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="Answers to offer as buttons; each is sent as the Seller's message.",
+    )
+    suggestion = serializers.CharField(
+        allow_blank=True, help_text="A title made from the Draft's facts, to accept with one tap."
+    )
+    done = serializers.IntegerField(help_text="Required details filled in so far.")
+    total = serializers.IntegerField(help_text="Required details the Draft needs in all.")
+    skippable = serializers.BooleanField(
+        help_text='True when the Seller may answer "Skip for now" to leave it for the form.'
+    )
 
 
 class AssistantFactSerializer(serializers.Serializer):

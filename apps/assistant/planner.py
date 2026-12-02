@@ -8,6 +8,7 @@ only the form can. When nothing required is missing, review is offered with opti
 from dataclasses import dataclass
 
 from apps.catalog import registry
+from apps.catalog import selectors as catalog
 from apps.listings.completeness import SENSITIVE_FIELDS
 from apps.listings.selectors import ListingView
 
@@ -20,6 +21,13 @@ _GROUPS = (
     (("bedrooms", "bathrooms"), "How many bedrooms and bathrooms does it have?"),
     (("title",), "What title would you like for the listing (at least 10 characters)?"),
 )
+# How to answer, by the first field asked; plain examples the Seller can copy the shape of.
+_HINTS = {
+    "area_value": "For example: 5 marla, 500 sq yd (gaz) or 1,200 sq ft. Roman Urdu is fine too.",
+    "asking_price": "For example: 1.5 crore, 85 lakh, or 120000 a month for a rent.",
+    "bedrooms": "For example: 3 bedrooms and 2 bathrooms, or teen bedroom do bathroom.",
+    "title": "A short, clear line a buyer will notice. Tap the suggestion, or write your own.",
+}
 
 
 @dataclass(frozen=True)
@@ -29,6 +37,12 @@ class NextStep:
     fields_asked: tuple[str, ...] = ()
     optional: tuple[str, ...] = ()
     in_form: bool = False
+    hint: str = ""  # an example of how to answer, in friendly words
+    choices: tuple[str, ...] = ()  # answers the Seller can tap, each sent as a message
+    suggestion: str = ""  # a title made from the Draft's own facts, to accept with one tap
+    done: int = 0  # required details filled in ...
+    total: int = 0  # ... of all the Draft needs
+    skippable: bool = False  # the Seller may leave this for the form
 
 
 def label(field_id: str) -> str:
@@ -49,23 +63,89 @@ def _missing(listing: ListingView, requirement: str) -> list[registry.FieldDef]:
     ]
 
 
-def next_step(listing: ListingView) -> NextStep | None:
-    """None for a Listing that is no longer a Draft."""
+def _progress(listing: ListingView) -> tuple[int, int]:
+    """(required details filled in, required details in all) for this Draft."""
+    purpose, category, subtype = (listing.fields[n] for n in ("purpose", "category", "subtype"))
+    needed = [
+        spec
+        for spec in registry.fields()
+        if spec.requirement == "required_for_publication"
+        and not spec.derived
+        and spec.id not in _FIXED
+        and spec.applies_to(purpose, category, subtype)
+    ]
+    missing = len(_missing(listing, "required_for_publication"))
+    return len(needed) - missing, len(needed)
+
+
+def suggested_title(listing: ListingView) -> str:
+    """A title from the Draft's own confirmed-or-not facts; "" when there is not enough yet."""
+    fields = listing.fields
+    key = catalog.parse_uuid(fields.get("locality"))
+    place = catalog.locality_names([key]).get(key, "") if key else ""
+    subtype = str(fields.get("subtype", "")).replace("_", " ")
+    if not place or not subtype:
+        return ""
+    rooms = fields.get("bedrooms")
+    lead = f"{rooms} bedroom {subtype}" if isinstance(rooms, int) and rooms > 0 else subtype.title()
+    title = f"{lead} for {fields.get('purpose', 'sale')} in {place}"
+    return title[:100] if len(title) >= 10 else ""
+
+
+def _choices(spec: registry.FieldDef, listing: ListingView) -> tuple[str, ...]:
+    if spec.type == "boolean":
+        return ("Yes", "No")
+    if spec.type == "enum":
+        values = spec.values_for(listing.fields["purpose"], listing.fields["subtype"])
+        return tuple(str(value).replace("_", " ") for value in values)
+    return ()
+
+
+def next_step(listing: ListingView, skipped: tuple[str, ...] | list[str] = ()) -> NextStep | None:
+    """None for a Listing that is no longer a Draft. A field the Seller skipped is not asked
+    again; when only skipped ones are left, the step says so and points at the form."""
     if listing.status != "draft":
         return None
+    done, total = _progress(listing)
+    held = set(skipped)
     missing = {spec.id: spec for spec in _missing(listing, "required_for_publication")}
     for names, question in _GROUPS:
-        asked = tuple(name for name in names if name in missing)
+        asked = tuple(name for name in names if name in missing and name not in held)
         if asked:
-            if len(asked) < len(names):
+            if len([n for n in names if n in missing]) < len(names):
                 question = f"What is the {label(asked[0])}?"
-            return NextStep("required", question, asked)
+            suggestion = suggested_title(listing) if "title" in asked else ""
+            return NextStep(
+                "required",
+                question,
+                asked,
+                hint=_HINTS.get(asked[0], ""),
+                suggestion=suggestion,
+                done=done,
+                total=total,
+                skippable=True,
+            )
     # what is left has no question of its own: chat-fillable first
     for spec in sorted(missing.values(), key=lambda s: not s.ai_extractable):
+        if spec.id in held:
+            continue
         if spec.ai_extractable:
-            return NextStep("required", f"What is the {label(spec.id)}?", (spec.id,))
+            return NextStep(
+                "required",
+                f"What is the {label(spec.id)}?",
+                (spec.id,),
+                choices=_choices(spec, listing),
+                done=done,
+                total=total,
+                skippable=True,
+            )
         question = f"Please choose the {label(spec.id)} in the form."
-        return NextStep("required", question, (spec.id,), in_form=True)
+        return NextStep("required", question, (spec.id,), in_form=True, done=done, total=total)
+    if held & missing.keys():  # only what the Seller skipped is left
+        names = ", ".join(label(name) for name in sorted(held & missing.keys()))
+        question = f"Everything I can help with is done. Still to add in the form: {names}."
+        return NextStep("required", question, tuple(sorted(held & missing)), in_form=True,
+                        done=done, total=total)  # fmt: skip
     optional = tuple(
         spec.id
         for spec in _missing(listing, "recommended")
@@ -83,4 +163,4 @@ def next_step(listing: ListingView) -> NextStep | None:
         question += " Add at least one photo before publishing."
     if optional:
         question += f" If you like, you can also tell me: {', '.join(map(label, optional))}."
-    return NextStep("review", question, optional=optional)
+    return NextStep("review", question, optional=optional, done=done, total=total)

@@ -57,6 +57,18 @@ _QUESTION = re.compile(
 )
 
 
+# "Skip for now" and its Roman Urdu and Urdu forms: a deterministic answer, no model call.
+_SKIP = re.compile(
+    r"^\s*(skip( this| it)?( for now)?|later|not now|pass|leave it|"
+    r"baad mein|abhi nahi|chor do|chhor do|chhod do|رہنے دیں|بعد میں)\s*[.!]*\s*$",
+    re.IGNORECASE,
+)
+_SKIP_REPLIES = (
+    "No problem at all. We can leave {what} for the form, whenever you are ready.",
+    "That is fine! {what} can wait for the form. Let us carry on.",
+)
+
+
 @dataclass(frozen=True)
 class TurnResult:
     """`turn` is None when the model could not answer: nothing was stored and `message` says why.
@@ -178,7 +190,7 @@ def _request(
         for row in reversed(earlier)
         for role, text in (("user", row.user_text), ("assistant", row.reply_text))
     )
-    asked = planner.next_step(listing)
+    asked = planner.next_step(listing, tuple(turn.session.skipped))
     if asked is not None:  # our own words (field names only), so "five" has a question
         history += (Message("assistant", redact(asked.question, KnownValues())),)
     context = tuple(
@@ -221,10 +233,12 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
             "success",
             turn.result.get("message", ""),
             turn_view(turn),
-            planner.next_step(listing),
+            planner.next_step(listing, tuple(session.skipped)),
             facts_of(listing),
         )
     pending = AssistantTurn.objects.filter(pk=turn.pk, reply_text="")
+    if _SKIP.match(safe.value):
+        return _skip(session, listing, turn, pending)
     answered = False
     try:
         knowledge = _knowledge(actor, safe.value)
@@ -266,7 +280,30 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
         if not answered:
             pending.delete()
     after = listings.require_draft(actor, session.listing_id)
-    return TurnResult("success", notice, turn_view(turn), planner.next_step(after), facts_of(after))
+    return TurnResult(
+        "success", notice, turn_view(turn), planner.next_step(after, tuple(session.skipped)),
+        facts_of(after),
+    )  # fmt: skip
+
+
+def _skip(session, listing, turn, pending) -> TurnResult:
+    """The Seller leaves the question just asked for the form: remember it, answer warmly, and
+    ask the next one. No model is called, so it costs nothing and cannot fail."""
+    asked = planner.next_step(listing, tuple(session.skipped))
+    names = [name for name in (asked.fields_asked if asked and asked.skippable else ())]
+    if names:
+        session.skipped = sorted({*session.skipped, *names})
+        session.save(update_fields=["skipped"])
+    what = ", ".join(planner.label(n) for n in names) or "that"
+    reply = _SKIP_REPLIES[turn.sequence % len(_SKIP_REPLIES)].format(what=what.capitalize())
+    result = {"applied": [], "rejected": [], "conflicts": [], "notices": [], "message": ""}
+    if not pending.update(reply_text=reply, sources=[], result=result):
+        raise DomainError("not_found")  # the Draft was deleted meanwhile
+    turn.reply_text, turn.sources, turn.result = reply, [], result
+    return TurnResult(
+        "success", "", turn_view(turn), planner.next_step(listing, tuple(session.skipped)),
+        facts_of(listing),
+    )  # fmt: skip
 
 
 DESCRIPTION_FAILED = (
