@@ -239,6 +239,9 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
     pending = AssistantTurn.objects.filter(pk=turn.pk, reply_text="")
     if _SKIP.match(safe.value):
         return _skip(session, listing, turn, pending)
+    tapped = _tap(actor, session, listing, turn, pending, safe.value)
+    if tapped is not None:
+        return tapped
     answered = False
     try:
         knowledge = _knowledge(actor, safe.value)
@@ -284,6 +287,31 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
         "success", notice, turn_view(turn), planner.next_step(after, tuple(session.skipped)),
         facts_of(after),
     )  # fmt: skip
+
+
+_TAP_REPLIES = ("Thank you, noted!", "Lovely, that is saved.", "Perfect, got it.")
+
+
+def _tap(actor, session, listing, turn, pending, text: str) -> TurnResult | None:
+    """A tap on a choice the chat sets by code (price basis, rental period): saved as an
+    unconfirmed assistant value and answered without calling the model. None for any other
+    message, or when the value cannot be saved (the model then answers as usual)."""
+    step = planner.next_step(listing, tuple(session.skipped))
+    updates = planner.choice_updates(listing, step, text)
+    if updates is None:
+        return None
+    try:
+        view = listings.apply_updates(actor, listing.id, listing.revision, updates, Origin.AI)
+    except (listings.StaleRevision, listings.FieldsInvalid):
+        return None
+    reply = _TAP_REPLIES[turn.sequence % len(_TAP_REPLIES)]
+    applied = [{"field": name, "value": value} for name, value in updates.items()]
+    result = {"applied": applied, "rejected": [], "conflicts": [], "notices": [], "message": ""}
+    if not pending.update(reply_text=reply, sources=[], result=result):
+        raise DomainError("not_found")
+    turn.reply_text, turn.sources, turn.result = reply, [], result
+    after = planner.next_step(view, tuple(session.skipped))
+    return TurnResult("success", "", turn_view(turn), after, facts_of(view))
 
 
 def _skip(session, listing, turn, pending) -> TurnResult:

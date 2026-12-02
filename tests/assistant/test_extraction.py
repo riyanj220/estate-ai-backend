@@ -157,7 +157,8 @@ def test_planner_asks_required_first_then_offers_review():
     assert save(asking_price="60000000").fields_asked == ("bedrooms", "bathrooms")
     assert save(bedrooms=5, bathrooms=6).fields_asked == ("title",)
     step = save(title="Double storey house in DHA")
-    assert (step.fields_asked, step.in_form) == (("price_basis",), True)
+    assert (step.fields_asked, step.in_form) == (("price_basis",), False)  # a tap in the chat
+    assert step.choices == ("Total price", "Price per unit of area")
     city = next(c for c in catalog.list_cities() if catalog.list_localities(c.id))
     step = save(price_basis="total", city=str(city.id))
     assert step.fields_asked == ("locality",)

@@ -30,6 +30,30 @@ _HINTS = {
 }
 
 
+# Required choices the form sets that the chat can take as a tap: label -> stored value. The
+# tap is applied by code (`choice_updates`), so it needs no model call and no registry change.
+_RENT_PERIODS = {"Per day": "day", "Per week": "week", "Per month": "month", "Per year": "year"}
+
+
+def _tap_choices(field_id: str, purpose: str) -> dict[str, str]:
+    if field_id == "rental_period":
+        return _RENT_PERIODS
+    if field_id == "price_basis":
+        if purpose == "rent":
+            return {"Rent for the rental period": "rental_period"}
+        return {"Total price": "total", "Price per unit of area": "per_unit"}
+    return {}
+
+
+_TAP_QUESTIONS = {
+    "price_basis": (
+        "Is that the total price, or a price per unit of area?",
+        "Most sellers mean the total price.",
+    ),
+    "rental_period": ("How often is the rent paid?", "Most homes are rented by the month."),
+}
+
+
 @dataclass(frozen=True)
 class NextStep:
     kind: str  # "required" or "review"
@@ -129,6 +153,18 @@ def next_step(listing: ListingView, skipped: tuple[str, ...] | list[str] = ()) -
     for spec in sorted(missing.values(), key=lambda s: not s.ai_extractable):
         if spec.id in held:
             continue
+        taps = _tap_choices(spec.id, listing.fields["purpose"])
+        if taps:
+            question, hint = _TAP_QUESTIONS[spec.id]
+            if spec.id == "price_basis" and listing.fields["purpose"] == "rent":
+                question, hint = (
+                    "Please confirm that the price is the rent for each rental period.",
+                    "",
+                )
+            return NextStep(
+                "required", question, (spec.id,), hint=hint, choices=tuple(taps),
+                done=done, total=total, skippable=True,
+            )  # fmt: skip
         if spec.ai_extractable:
             return NextStep(
                 "required",
@@ -164,3 +200,20 @@ def next_step(listing: ListingView, skipped: tuple[str, ...] | list[str] = ()) -
     if optional:
         question += f" If you like, you can also tell me: {', '.join(map(label, optional))}."
     return NextStep("review", question, optional=optional, done=done, total=total)
+
+
+def choice_updates(listing: ListingView, step: NextStep | None, text: str) -> dict | None:
+    """The values to store when `text` is exactly one of the tap choices of `step` for a field the
+    chat sets by tap; None for anything else (it goes to the model as usual)."""
+    if step is None or step.kind != "required" or len(step.fields_asked) != 1:
+        return None
+    field_id = step.fields_asked[0]
+    taps = _tap_choices(field_id, listing.fields["purpose"])
+    wanted = " ".join(text.split()).casefold()
+    value = next((v for label_, v in taps.items() if label_.casefold() == wanted), None)
+    if value is None:
+        return None
+    updates = {field_id: value}
+    if field_id == "rental_period" and not listing.fields.get("price_basis"):
+        updates["price_basis"] = "rental_period"  # the one basis a rent can have
+    return updates

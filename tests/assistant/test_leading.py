@@ -72,3 +72,25 @@ def test_a_title_is_suggested_from_the_drafts_own_facts():
     assert planner.suggested_title(SimpleNamespace(fields={**fields, "bedrooms": None})) == (
         f"Apartment for rent in {place.name}"
     )
+
+
+def test_a_tap_on_the_price_basis_is_saved_without_calling_the_model():
+    from apps.listings import services as listings
+    from tests.listings.support import user
+
+    account, draft, client, session_id = start()
+    actor = user(account)
+    view = listings.apply_updates(
+        actor, draft.id, 1,
+        {"area_unit": "sqyd", "area_value": "240", "asking_price": "60000000",
+         "bedrooms": 5, "bathrooms": 6, "title": "Double storey house in DHA"},
+    )  # fmt: skip
+    step = client.get(f"/api/v1/assistant/sessions/{session_id}").json()["next_step"]
+    assert step["fields_asked"] == ["price_basis"] and step["in_form"] is False
+    assert step["choices"] == ["Total price", "Price per unit of area"]
+    stub.requests.clear()
+    body = say(client, session_id, "Total price").json()
+    assert body["outcome"] == "success" and not llm_requests()
+    assert body["turn"]["applied"] == [{"field": "price_basis", "value": "total"}]
+    assert view.revision < listings.get_owned_listing(actor, draft.id).revision
+    assert "price_basis" not in body["next_step"]["fields_asked"]
