@@ -21,10 +21,11 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--limit", type=int, help="only the first N queries")
+        parser.add_argument("--skip", type=int, default=0, help="leave out the first N queries")
         parser.add_argument("--pause", type=float, default=4.0, help="seconds between calls")
 
-    def handle(self, *args, limit=None, pause=4.0, **options):
-        items = labelled.load()[:limit]
+    def handle(self, *args, limit=None, skip=0, pause=4.0, **options):
+        items = labelled.load()[skip:][:limit]
         actor = Actor.system()
         matched, latencies, qualities, failed = 0, [], [], 0
         for number, item in enumerate(items):

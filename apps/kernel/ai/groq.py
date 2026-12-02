@@ -69,6 +69,10 @@ class GroqAdapter:
             "temperature": 0,
             "messages": self._messages(request, request.system.value),
         }
+        if "gpt-oss" in self.model:
+            # The reasoning tokens count against the free tokens-per-minute limit and this task
+            # (reading a sentence into a schema) needs little of them.
+            body["reasoning_effort"] = "low"
         if request.schema is None:
             return LLMResponse(_text_of(self._chat(body, timeout)))
         strict = {

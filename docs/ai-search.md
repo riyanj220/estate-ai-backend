@@ -45,3 +45,14 @@ no vector index); pgvector is the upgrade path.
 
 Redaction before any provider; nothing a person typed or said is stored or logged; every failure falls back to
 the ordinary filters; the daily budget and rate limits apply to every provider call.
+
+## What the real Groq trial showed (2026-12-02)
+
+- `openai/gpt-oss-20b` free tier: 1,000 requests a day and 8,000 tokens a minute. One search costs
+  roughly 2,000 tokens, so about four searches a minute for the whole app: enough for a demo, so
+  the daily budget and the rate limits stay on. Reasoning is set to `low` to spend fewer tokens.
+- Strict structured output works with our schema; 4 of 4 extraction samples conformed, 0.8 to 1.9 s.
+- Urdu script and Roman Urdu are understood once the prompt lists the catalogue's places: the model
+  then gives "ڈی ایچ اے فیز 6" as DHA Phase 6. Without the list it guessed a city.
+- Open miss: "teen bedroom" is read as a minimum instead of a preference.
+- Trials need `--pause 20` (`evaluate_search --pause 20`) so the minute's tokens refill.

@@ -50,8 +50,11 @@ PROMPT = (
     "- purpose: sale (buying) or rent; null if not said. 'kiraye', 'kiray par' and 'کرائے' mean "
     "rent; 'kharidna', 'bikau' and 'برائے فروخت' mean sale.\n"
     "- categories and subtypes: the property types asked for.\n"
-    "- city and localities: place names. A place the property should only be near is "
-    "not a locality: put that whole phrase in unsupported.\n"
+    "- city and localities: place names, each written as in the list of known places below, "
+    "even when the buyer wrote it in Urdu script or Roman Urdu ('ڈی ایچ اے فیز 6' is DHA Phase "
+    "6). Give a city only when the buyer names it or the locality is in it; never guess one. A "
+    "place the property should only be near is not a locality: put that whole phrase in "
+    "unsupported.\n"
     "- numbers: one entry per bound. comparison is at_least, at_most, under, exactly, or "
     "unstated when the request gives a number with no such word. value is a plain number in "
     "digits and unit its unit (never do the arithmetic): '2 crore' is value 2, unit crore; "
@@ -67,11 +70,20 @@ PROMPT = (
     "bedroom', 'make it Clifton'). Return all the criteria that now apply: keep the earlier ones "
     "unless the new request changes or removes them.\n"
     "- understood: one short sentence saying what you searched for, in the language and script "
-    "the buyer used. Only what you put in the other fields.\n"
+    "the buyer used, built from what you put in the other fields (never a copy of the request).\n"
     "- question: null, unless the request is so vague that one question would improve the search "
     "a lot (for example no purpose or no budget in a broad request); then one short question in "
     "the buyer's language. Never ask for what the request already says."
 )
+
+
+def prompt() -> str:
+    """The instructions, with the places the catalogue knows so that a name in any script or
+    spelling can be given as the catalogue spells it."""
+    refs = sorted(catalog.active_localities(), key=lambda ref: ref.name)
+    cities = ", ".join(city.name for city in catalog.list_cities())
+    names = "; ".join(ref.name for ref in refs)
+    return f"{PROMPT}\nKnown places (data). Cities: {cities}. Localities: {names}."
 
 
 @dataclass(frozen=True)

@@ -61,7 +61,7 @@ def request_for(actor: Actor, query: str, previous: str = "") -> LLMRequest:
     """`previous` is the request this one refines, if any."""
     text = f"Earlier request: {previous}\nNew request: {query}" if previous else query
     return LLMRequest(
-        system=redact(interpretation.PROMPT, KnownValues()),
+        system=redact(interpretation.prompt(), KnownValues()),
         input=redact(text, known_values_for(actor)),
         schema=interpretation.schema(),
     )
