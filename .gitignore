@@ -37,3 +37,6 @@ _bmad/
 
 # local exports (regenerated on demand)
 exports/
+
+# Downloaded embedding model files
+.models/

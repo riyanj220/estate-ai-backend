@@ -17,6 +17,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 
+from apps.catalog import filters
 from apps.kernel import ratelimit
 from apps.kernel.actor import Actor
 from apps.kernel.ai import gateway
@@ -24,6 +25,7 @@ from apps.kernel.ai.known_values import known_values_for
 from apps.kernel.ai.ports import Audio, LLMRequest
 from apps.kernel.ai.redaction import KnownValues, redact
 from apps.search import audio, interpretation
+from apps.search.semantic import ranking
 
 logger = logging.getLogger("estate.search")
 
@@ -106,6 +108,25 @@ def interpret_query(
     if read.empty:
         return SearchResult(False, NOTHING_FOUND, read)
     return SearchResult(True, read=read)
+
+
+def match_by_meaning(actor: Actor, read: interpretation.Interpretation) -> ranking.Ranked:
+    """The best Listings among those that satisfy the required filters, ranked by the meaning of
+    the buyer's soft wishes. Not ranked (an empty answer) when there is no such wish or the
+    embedding model cannot be used."""
+    if not read.meaning:
+        return ranking.Ranked()
+    required = {
+        name: [value] for name, value in read.params.items() if not name.startswith("prefer_")
+    }
+    try:
+        return ranking.rank(actor, filters.parse(required), read.meaning)
+    except Exception as exc:  # never a failed search: the ordinary results are still there
+        logger.warning(
+            "search_ranking_failure",
+            extra={"event": "search_ranking_failure", "exception_class": type(exc).__name__},
+        )
+        return ranking.Ranked()
 
 
 # The provider marks sounds that are not words, as in "<noise>" or "[inaudible]".

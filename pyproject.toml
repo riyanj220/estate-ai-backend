@@ -20,6 +20,11 @@ dependencies = [
     "boto3>=1.35,<2",
 ]
 
+[project.optional-dependencies]
+local-ai = [
+    "fastembed>=0.9.1",
+]
+
 [dependency-groups]
 dev = [
     "import-linter>=2.17",

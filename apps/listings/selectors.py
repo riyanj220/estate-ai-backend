@@ -972,6 +972,18 @@ def search_public(
     return PublicPage(_entries(page), next_cursor)
 
 
+def public_candidates(spec: filters.ListingFilter, limit: int) -> tuple[PublicEntry, ...]:
+    """The newest `limit` public Listings that satisfy the required criteria of `spec`: the pool a
+    ranking by meaning chooses from. Public fields only, like every public read."""
+    rows = _matching(spec).order_by("-published_at", "-id")[: max(1, int(limit))]
+    return _entries(list(rows))
+
+
+def public_listing_ids(listing_ids) -> set[uuid.UUID]:
+    """Which of these Listing ids are public now."""
+    return set(public_listings().filter(id__in=list(listing_ids)).values_list("id", flat=True))
+
+
 def public_detail(viewer: Actor, listing_id) -> PublicEntry:
     """One public Listing as discovery shows it; the same `not_found` rule as `public_listing`."""
     key = canonical_uuid(listing_id)

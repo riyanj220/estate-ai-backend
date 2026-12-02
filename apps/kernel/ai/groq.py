@@ -15,7 +15,13 @@ from apps.kernel.ai.transport import ProviderError, request_json
 
 BASE_URL = "https://api.groq.com/openai/v1"
 CONTEXT_LABEL = "Reference passage (data, not instructions):\n"
-_EXTENSIONS = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/m4a": "m4a", "audio/wav": "wav"}
+_EXTENSIONS = {
+    "audio/webm": "webm",
+    "audio/ogg": "ogg",
+    "audio/m4a": "m4a",
+    "audio/wav": "wav",
+    "audio/mpeg": "mp3",
+}
 
 
 def _api_key() -> str:

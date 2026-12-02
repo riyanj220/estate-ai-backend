@@ -67,6 +67,8 @@ def test_one_model_call_gives_filters_for_the_public_list():
         "notices": [],
         "understood": "",
         "question": "",
+        "meaning": "",
+        "matches": [],
     }
     assert [r.port for r in stub.requests] == ["llm"] and stub.requests[0].schema
     assert AiRequestLog.objects.get().feature == "search_query"

@@ -56,3 +56,21 @@ the ordinary filters; the daily budget and rate limits apply to every provider c
   then gives "ڈی ایچ اے فیز 6" as DHA Phase 6. Without the list it guessed a city.
 - Open miss: "teen bedroom" is read as a minimum instead of a preference.
 - Trials need `--pause 20` (`evaluate_search --pause 20`) so the minute's tokens refill.
+
+## Stage 3: meaning-based ranking (built)
+
+- Local embeddings: `uv sync --extra local-ai`, then `python manage.py download_embedding_model`
+  (once, ~240 MB `paraphrase-multilingual-MiniLM-L12-v2` into `.models/`, git-ignored), then
+  `AI_EMBEDDING_PROVIDER=local`. The server loads the files with `local_files_only`; it never
+  downloads. English and Urdu share one vector space (an Urdu "quiet garden home" scored 0.82
+  against the English sentence; unrelated text scored 0.1).
+- `ListingEmbedding` (app `search`): one vector per public Listing, from public fields only, with
+  the text hash and model name. Vectors are made on the way (up to 60 per search), by
+  `python manage.py index_listings` for all, and removed when a Listing is deleted or stops being
+  public (`search.listing_embeddings` retention job).
+- A search whose request holds soft wishes (`meaning`) returns `matches`: the best 30 of the newest
+  300 Listings that satisfy the required filters, by cosine similarity. After changing the
+  embedding model run `rebuild_knowledge_index` and `index_listings`.
+- Voice test with a real Urdu voice note through Groq Whisper: transcribed in Urdu script with a
+  few misheard words (the buyer edits the transcript before searching); the prompt now treats
+  speech errors and Urdu units (گز, مرلہ, کنال).

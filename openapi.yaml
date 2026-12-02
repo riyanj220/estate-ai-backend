@@ -17891,7 +17891,18 @@ components:
         question:
           type: string
           description: A question that would improve the search, if there is one.
+        meaning:
+          type: string
+          description: The soft wishes in English that `matches` were ranked by.
+        matches:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicListingCard'
+          description: Up to 30 public Listings that satisfy the required filters,
+            best meaning first; empty when there is no soft wish or ranking is unavailable.
       required:
+      - matches
+      - meaning
       - message
       - notices
       - params

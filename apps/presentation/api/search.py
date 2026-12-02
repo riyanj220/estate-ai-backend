@@ -19,6 +19,7 @@ from apps.presentation.api.authentication import enforce_csrf
 from apps.presentation.api.bodies import exact_fields, field_errors
 from apps.presentation.api.passwords import NoStoreMixin
 from apps.presentation.api.permissions import AllowPublic
+from apps.presentation.api.public_listings import PublicListingCardSerializer, _card
 from apps.presentation.api.serializers import ErrorBodySerializer
 from apps.search import services
 
@@ -61,6 +62,16 @@ class SearchInterpretationSerializer(serializers.Serializer):
     )
     question = serializers.CharField(
         allow_blank=True, help_text="A question that would improve the search, if there is one."
+    )
+    meaning = serializers.CharField(
+        allow_blank=True, help_text="The soft wishes in English that `matches` were ranked by."
+    )
+    matches = PublicListingCardSerializer(
+        many=True,
+        help_text=(
+            "Up to 30 public Listings that satisfy the required filters, best meaning first; "
+            "empty when there is no soft wish or ranking is unavailable."
+        ),
     )
 
 
@@ -115,6 +126,7 @@ class PublicSearchView(NoStoreMixin, APIView):
             visitor_key = ratelimit.client_key(actor, request, "client")
         result = services.interpret_query(actor, query, previous=previous, visitor_key=visitor_key)
         read = result.read
+        ranked = services.match_by_meaning(actor, read) if result.interpreted else None
         return Response(
             SearchInterpretationSerializer(
                 {
@@ -125,6 +137,8 @@ class PublicSearchView(NoStoreMixin, APIView):
                     "notices": list(read.notices) if result.interpreted else [],
                     "understood": read.understood if result.interpreted else "",
                     "question": read.question if result.interpreted else "",
+                    "meaning": read.meaning if result.interpreted else "",
+                    "matches": [_card(entry) for entry in ranked.entries] if ranked else [],
                 }
             ).data
         )

@@ -128,6 +128,12 @@ AI_EMBEDDING_PROVIDER = env("AI_EMBEDDING_PROVIDER", "")
 GROQ_API_KEY = env("GROQ_API_KEY", "")  # secret: never log or print it
 GROQ_MODEL = env("GROQ_MODEL", "openai/gpt-oss-20b")
 GROQ_SPEECH_MODEL = env("GROQ_SPEECH_MODEL", "whisper-large-v3-turbo")
+# The free local embedding model (fastembed, no key). It is downloaded once by the command
+# `download_embedding_model`; the server only ever reads the files from LOCAL_MODEL_DIR.
+LOCAL_EMBEDDING_MODEL = env(
+    "LOCAL_EMBEDDING_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+)
+LOCAL_MODEL_DIR = env("LOCAL_MODEL_DIR", str(BASE_DIR / ".models"))
 GEMINI_API_KEY = env("GEMINI_API_KEY", "")  # secret: never log or print it
 GEMINI_MODEL = env("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_EMBEDDING_MODEL = env("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")

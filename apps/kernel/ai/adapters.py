@@ -1,4 +1,5 @@
-"""Adapter selection by `settings`: the recorded stub (default), Gemini or Groq, chosen per job.
+"""Adapter selection by `settings`: the recorded stub (default), Gemini, Groq or the local
+embedding model, chosen per job.
 
 `AI_PROVIDER` is the default for every job; `AI_LLM_PROVIDER`, `AI_SPEECH_PROVIDER` and
 `AI_EMBEDDING_PROVIDER` override it for one. Groq has no embedding model, so it cannot be the
@@ -10,9 +11,10 @@ from django.core.exceptions import ImproperlyConfigured
 
 from apps.kernel.ai.gemini import gemini
 from apps.kernel.ai.groq import groq
+from apps.kernel.ai.local import local
 from apps.kernel.ai.stub import stub
 
-ADAPTERS = {"stub": stub, "gemini": gemini, "groq": groq}
+ADAPTERS = {"stub": stub, "gemini": gemini, "groq": groq, "local": local}
 PORTS = ("llm", "speech", "embeddings")
 _SETTING = {
     "llm": "AI_LLM_PROVIDER",
@@ -39,6 +41,8 @@ def get_adapter(port: str = "llm"):
         raise ImproperlyConfigured(
             "Groq has no embedding model: use gemini or stub for embeddings."
         )
+    if name == "local" and port != "embeddings":
+        raise ImproperlyConfigured("The local model only makes embeddings.")
     if name in _KEY and not getattr(settings, _KEY[name]):
         raise ImproperlyConfigured(f"{name} needs {_KEY[name]}.")
     return adapter

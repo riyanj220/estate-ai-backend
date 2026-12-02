@@ -47,6 +47,10 @@ PROMPT = (
     "in 'teen bedroom ka ghar karachi mein') or a mix. Understand all of them. Write place names "
     "in their usual English spelling (never Urdu script), so the catalogue can match them. "
     "unsupported phrases stay exactly as the buyer wrote them, in their script.\n"
+    "- The request may come from speech recognition and hold misheard words: read it as the "
+    "nearest sensible property request ('ڈیر جے' is probably DHA). Urdu units: گز or gaz is "
+    "square yards (پانچ سو گز is 500 sqyd), مرلہ marla, کنال kanal; 'sau' is hundred, 'hazar' "
+    "thousand, 'lakh', 'crore'.\n"
     "- purpose: sale (buying) or rent; null if not said. 'kiraye', 'kiray par' and 'کرائے' mean "
     "rent; 'kharidna', 'bikau' and 'برائے فروخت' mean sale.\n"
     "- categories and subtypes: the property types asked for.\n"
@@ -69,6 +73,9 @@ PROMPT = (
     "- Earlier request: when one is given, the new request changes it ('cheaper', 'one more "
     "bedroom', 'make it Clifton'). Return all the criteria that now apply: keep the earlier ones "
     "unless the new request changes or removes them.\n"
+    "- meaning: the wishes that cannot be a filter (quiet, clean, family friendly, sunny, "
+    "spacious, modern, good for investment) as a short English phrase; null when there are "
+    "none. Never repeat what the other fields already say.\n"
     "- understood: one short sentence saying what you searched for, in the language and script "
     "the buyer used, built from what you put in the other fields (never a copy of the request).\n"
     "- question: null, unless the request is so vague that one question would improve the search "
@@ -94,10 +101,11 @@ class Interpretation:
     quality: str = CLEAN
     understood: str = ""  # one sentence of what was searched for, in the buyer's language
     question: str = ""  # one clarifying question, when it would help
+    meaning: str = ""  # the soft wishes, in English, to rank by meaning
 
     @property
     def empty(self) -> bool:
-        return not (self.params or self.unsupported)
+        return not (self.params or self.unsupported or self.meaning)
 
 
 def _numeric() -> dict[str, filters.Filterable]:
@@ -178,6 +186,7 @@ def schema() -> dict:
             "options": _list(option),
             "amenities": _list(amenity),
             "unsupported": _list(text),
+            "meaning": _nullable(text),
             "understood": text,
             "question": _nullable(text),
         }
@@ -469,4 +478,5 @@ def interpret(answer: str, query: str) -> Interpretation:
         REPAIRED if reading.repaired else CLEAN,
         understood=_say(data.get("understood")),
         question=_say(data.get("question")),
+        meaning=_say(data.get("meaning")),
     )
