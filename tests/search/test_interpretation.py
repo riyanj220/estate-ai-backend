@@ -104,3 +104,12 @@ def test_the_schema_offers_only_filterable_fields_and_catalogue_codes():
     assert set(fields) == {"asking_price", "bedrooms", "bathrooms", "parking_spaces", "area"}
     codes = schema["properties"]["amenities"]["items"]["properties"]["code"]["enum"]
     assert set(codes) == set(catalog.amenity_codes())
+
+
+def test_what_another_filter_implies_does_not_count_as_a_difference():
+    assert labelled.same_filters(
+        {"category": "commercial", "subtype": "shop", "city": "Karachi", "locality": ["Saddar"]},
+        {"subtype": "shop", "locality": ["Saddar"]},
+    )
+    assert not labelled.same_filters({"category": "house"}, {"category": "plot"})
+    assert not labelled.same_filters({"locality": ["Saddar"]}, {"locality": ["Clifton"]})

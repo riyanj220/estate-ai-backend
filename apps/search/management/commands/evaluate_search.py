@@ -46,7 +46,7 @@ class Command(BaseCommand):
             latencies.append(time.monotonic() - started)
             read = interpretation.interpret(result.value.text, request.input.value)
             qualities.append(read.quality)
-            if labelled.named(read.params) == item["params"]:
+            if labelled.same_filters(labelled.named(read.params), item["params"]):
                 matched += 1
             else:
                 self.stdout.write(f"differs: {item['query']} -> {labelled.named(read.params)}")

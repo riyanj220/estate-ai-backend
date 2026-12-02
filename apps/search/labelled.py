@@ -29,3 +29,18 @@ def named(params: dict) -> dict:
             names = catalog.locality_names([catalog.parse_uuid(v) for v in value.split(",")])
             shown[key] = sorted(names.values())
     return shown
+
+
+def _essential(params: dict) -> dict:
+    """The filters without what another filter already implies: a locality implies its city (the
+    catalogue holds one city) and a Subtype its Category."""
+    kept = dict(params)
+    for implied, by in (("city", "locality"), ("category", "subtype")):
+        for prefix in ("", "prefer_"):
+            if prefix + by in kept:
+                kept.pop(prefix + implied, None)
+    return kept
+
+
+def same_filters(found: dict, expected: dict) -> bool:
+    return _essential(found) == _essential(expected)
