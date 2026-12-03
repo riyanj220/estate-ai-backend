@@ -167,6 +167,7 @@ whose permission is not explicit.
 | `/api/v1/public/listings/<str:listing_id>/views` | POST | public | `apps.presentation.api.agency_dashboard.ListingViewBeaconView` |
 | `/api/v1/public/search` | POST | public | `apps.presentation.api.search.PublicSearchView` |
 | `/api/v1/public/search/transcription` | POST | public | `apps.presentation.api.search.PublicSearchTranscriptionView` |
+| `/api/v1/public/search/why` | POST | public | `apps.presentation.api.search.PublicSearchWhyView` |
 | `/api/v1/reference/amenities` | GET | public | `apps.presentation.api.reference.AmenityView` |
 | `/api/v1/reference/cities` | GET | public | `apps.presentation.api.reference.CityView` |
 | `/api/v1/reference/cities/<str:city_id>/localities` | GET | public | `apps.presentation.api.reference.LocalityView` |
