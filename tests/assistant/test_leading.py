@@ -128,3 +128,66 @@ def test_every_fixed_question_and_hint_has_a_translation():
     }
     missing = {text for text in asked if text and text not in localized._TEXT}
     assert not missing, missing
+
+
+def _complete_house():
+    """A house Draft that holds everything it needs to be published."""
+    from apps.catalog import selectors as catalog
+    from apps.listings import services as listings
+    from tests.listings.support import user
+
+    account, draft, client, session_id = start()
+    city = next(c for c in catalog.list_cities() if catalog.list_localities(c.id))
+    listings.apply_updates(
+        user(account), draft.id, 1,
+        {"area_unit": "sqyd", "area_value": "240", "asking_price": "60000000", "bedrooms": 5,
+         "bathrooms": 6, "title": "Double storey house in DHA", "price_basis": "total",
+         "city": str(city.id), "locality": str(catalog.list_localities(city.id)[0].id)},
+    )  # fmt: skip
+    return account, draft, client, session_id
+
+
+def _step(client, session_id):
+    return client.get(f"/api/v1/assistant/sessions/{session_id}").json()["next_step"]
+
+
+def test_a_publishable_draft_is_asked_what_makes_it_stand_out_and_taps_cost_no_model_call():
+    from apps.listings import services as listings
+    from tests.listings.support import user
+
+    account, draft, client, session_id = _complete_house()
+    step = _step(client, session_id)
+    assert (step["kind"], step["fields_asked"], step["multi"]) == ("enrich", ["amenities"], True)
+    assert "Mosque" in " ".join(step["choices"]) and 0 < step["strength"] < 100
+    stub.requests.clear()
+    picked = step["choices"][:2]
+    body = say(client, session_id, f"Amenities: {', '.join(picked)}").json()
+    assert body["outcome"] == "success" and not llm_requests()
+    stored = listings.get_owned_listing(user(account), draft.id).fields["amenities"]
+    assert len(stored) == 2 and set(stored.values()) == {"present"}
+    step = body["next_step"]
+    assert step["fields_asked"] == ["condition"] and step["strength"] > 0
+    body = say(client, session_id, step["choices"][0]).json()
+    body = say(client, session_id, "Furnished").json()
+    body = say(client, session_id, "2 cars").json()
+    assert not llm_requests()
+    fields = listings.get_owned_listing(user(account), draft.id).fields
+    assert (fields["furnishing"], fields["parking_spaces"]) == ("furnished", 2)
+
+
+def test_a_topic_can_be_skipped_and_the_seller_can_finish_then_the_photos_follow():
+    _, _, client, session_id = _complete_house()
+    stub.requests.clear()
+    body = say(client, session_id, "Skip for now").json()
+    assert body["next_step"]["fields_asked"] == ["condition"]
+    body = say(client, session_id, "I'm done").json()
+    assert body["next_step"]["kind"] == "photos"
+    body = say(client, session_id, "Skip for now").json()
+    assert body["next_step"]["kind"] == "review" and not llm_requests()
+
+
+def test_a_typed_answer_to_a_topic_still_goes_to_the_model():
+    _, _, client, session_id = _complete_house()
+    stub.requests.clear()
+    say(client, session_id, "it has a big lawn and was built in 2019")
+    assert len(llm_requests()) == 1

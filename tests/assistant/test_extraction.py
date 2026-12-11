@@ -163,6 +163,11 @@ def test_planner_asks_required_first_then_offers_review():
     step = save(price_basis="total", city=str(city.id))
     assert step.fields_asked == ("locality",)
     step = save(locality=str(catalog.list_localities(city.id)[0].id))
+    # then the details that make it stand out, then the photos, and only then the review
+    assert (step.kind, step.fields_asked, step.multi) == ("enrich", ("amenities",), True)
+    view = listings.get_owned_listing(actor, draft.id)
+    assert planner.next_step(view, ("__done__",)).kind == "photos"
+    step = planner.next_step(view, ("__done__", "photos"))
     assert step.kind == "review" and step.fields_asked == ()
     assert "review" in step.question and len(step.optional) == planner.OPTIONAL_LIMIT
 

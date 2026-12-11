@@ -48,11 +48,14 @@ class AssistantRejectedSerializer(serializers.Serializer):
 
 
 class AssistantNextStepSerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=["required", "review"])
+    kind = serializers.ChoiceField(
+        choices=["required", "enrich", "photos", "review"],
+        help_text="`enrich`: an optional detail; `photos`: no picture yet.",
+    )
     question = serializers.CharField(help_text="Plain text.")
     fields_asked = serializers.ListField(
         child=serializers.CharField(),
-        help_text="The missing required fields asked about; empty for `review`.",
+        help_text="The fields asked about (`photos` for the photo step); empty for `review`.",
     )
     optional = serializers.ListField(
         child=serializers.CharField(), help_text="Missing optional fields the Seller may add."
@@ -70,6 +73,12 @@ class AssistantNextStepSerializer(serializers.Serializer):
     )
     done = serializers.IntegerField(help_text="Required details filled in so far.")
     total = serializers.IntegerField(help_text="Required details the Draft needs in all.")
+    multi = serializers.BooleanField(
+        help_text='Several choices may be picked; send them as "Amenities: A, B".'
+    )
+    strength = serializers.IntegerField(
+        help_text="How complete the listing is, in percent; 0 while required details are missing."
+    )
     skippable = serializers.BooleanField(
         help_text='True when the Seller may answer "Skip for now" to leave it for the form.'
     )

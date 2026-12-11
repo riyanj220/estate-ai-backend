@@ -12307,7 +12307,15 @@ components:
       type: object
       properties:
         kind:
-          $ref: '#/components/schemas/AssistantNextStepKindEnum'
+          allOf:
+          - $ref: '#/components/schemas/AssistantNextStepKindEnum'
+          description: |-
+            `enrich`: an optional detail; `photos`: no picture yet.
+
+            * `required` - required
+            * `enrich` - enrich
+            * `photos` - photos
+            * `review` - review
         question:
           type: string
           description: Plain text.
@@ -12315,7 +12323,8 @@ components:
           type: array
           items:
             type: string
-          description: The missing required fields asked about; empty for `review`.
+          description: The fields asked about (`photos` for the photo step); empty
+            for `review`.
         optional:
           type: array
           items:
@@ -12341,6 +12350,14 @@ components:
         total:
           type: integer
           description: Required details the Draft needs in all.
+        multi:
+          type: boolean
+          description: 'Several choices may be picked; send them as "Amenities: A,
+            B".'
+        strength:
+          type: integer
+          description: How complete the listing is, in percent; 0 while required details
+            are missing.
         skippable:
           type: boolean
           description: True when the Seller may answer "Skip for now" to leave it
@@ -12352,18 +12369,24 @@ components:
       - hint
       - in_form
       - kind
+      - multi
       - optional
       - question
       - skippable
+      - strength
       - suggestion
       - total
     AssistantNextStepKindEnum:
       enum:
       - required
+      - enrich
+      - photos
       - review
       type: string
       description: |-
         * `required` - required
+        * `enrich` - enrich
+        * `photos` - photos
         * `review` - review
     AssistantRejected:
       type: object

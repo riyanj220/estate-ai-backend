@@ -2,11 +2,13 @@
 value already there (typed in the chat or in the form) is never asked for again.
 
 Missing required fields come first, one question at a time, those the chat can fill before those
-only the form can. When nothing required is missing, review is offered with optional fields.
+only the form can. Then the optional details that make a listing stand out (`enrich`), then the
+photos, and only then the review.
 """
 
 from dataclasses import dataclass
 
+from apps.assistant import enrich
 from apps.catalog import registry
 from apps.catalog import selectors as catalog
 from apps.listings.completeness import SENSITIVE_FIELDS
@@ -14,6 +16,8 @@ from apps.listings.selectors import ListingView
 
 _FIXED = frozenset({"purpose", "category", "subtype"})  # chosen when the Draft starts
 OPTIONAL_LIMIT = 3
+PHOTOS = "photos"
+PHOTOS_QUESTION = "Now add some photos. Listings with photos get far more attention from buyers."
 # Asked together, in this order; a required field not listed follows in registry order.
 _GROUPS = (
     (("area_value", "area_unit"), "What is the area of the property, with its unit?"),
@@ -56,7 +60,7 @@ _TAP_QUESTIONS = {
 
 @dataclass(frozen=True)
 class NextStep:
-    kind: str  # "required" or "review"
+    kind: str  # "required", "enrich", "photos" or "review"
     question: str
     fields_asked: tuple[str, ...] = ()
     optional: tuple[str, ...] = ()
@@ -67,6 +71,8 @@ class NextStep:
     done: int = 0  # required details filled in ...
     total: int = 0  # ... of all the Draft needs
     skippable: bool = False  # the Seller may leave this for the form
+    multi: bool = False  # several of the choices may be picked at once
+    strength: int = 0  # how complete the listing is, in percent
 
 
 def label(field_id: str) -> str:
@@ -177,11 +183,19 @@ def next_step(listing: ListingView, skipped: tuple[str, ...] | list[str] = ()) -
             )
         question = f"Please choose the {label(spec.id)} in the form."
         return NextStep("required", question, (spec.id,), in_form=True, done=done, total=total)
-    if held & missing.keys():  # only what the Seller skipped is left
-        names = ", ".join(label(name) for name in sorted(held & missing.keys()))
+    waiting = tuple(sorted(held & missing.keys()))  # required, but left for the form
+    shared = {"done": done, "total": total, "strength": enrich.strength(listing, (done, total))}
+    if enrich.DONE not in held and (topic := enrich.next_topic(listing, held)):
+        return NextStep(
+            "enrich", topic.question, (topic.field,), hint=topic.hint, choices=topic.choices,
+            multi=topic.multi, skippable=True, **shared,
+        )  # fmt: skip
+    if not listing.media and PHOTOS not in held:
+        return NextStep("photos", PHOTOS_QUESTION, (PHOTOS,), skippable=True, **shared)
+    if waiting:
+        names = ", ".join(label(name) for name in waiting)
         question = f"Everything I can help with is done. Still to add in the form: {names}."
-        return NextStep("required", question, tuple(sorted(held & missing)), in_form=True,
-                        done=done, total=total)  # fmt: skip
+        return NextStep("required", question, waiting, in_form=True, **shared)
     optional = tuple(
         spec.id
         for spec in _missing(listing, "recommended")
@@ -199,15 +213,17 @@ def next_step(listing: ListingView, skipped: tuple[str, ...] | list[str] = ()) -
         question += " Add at least one photo before publishing."
     if optional:
         question += f" If you like, you can also tell me: {', '.join(map(label, optional))}."
-    return NextStep("review", question, optional=optional, done=done, total=total)
+    return NextStep("review", question, optional=optional, **shared)
 
 
 def choice_updates(listing: ListingView, step: NextStep | None, text: str) -> dict | None:
     """The values to store when `text` is exactly one of the tap choices of `step` for a field the
     chat sets by tap; None for anything else (it goes to the model as usual)."""
-    if step is None or step.kind != "required" or len(step.fields_asked) != 1:
+    if step is None or step.kind not in ("required", "enrich") or len(step.fields_asked) != 1:
         return None
     field_id = step.fields_asked[0]
+    if step.kind == "enrich":
+        return enrich.updates(listing, field_id, text)
     taps = _tap_choices(field_id, listing.fields["purpose"])
     wanted = " ".join(text.split()).casefold()
     value = next((v for label_, v in taps.items() if label_.casefold() == wanted), None)

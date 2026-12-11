@@ -16,9 +16,9 @@ from django.db.models import Max
 from django.utils import timezone
 
 from apps.assistant import description as describing
+from apps.assistant import enrich, localized, planner, prompts
 from apps.assistant import extraction as extracting
-from apps.assistant import localized, planner, prompts
-from apps.assistant.facts import Fact, facts_of
+from apps.assistant.facts import Fact, amenities_text, facts_of
 from apps.assistant.models import AssistantSession, AssistantTurn
 from apps.assistant.selectors import (
     SessionView,
@@ -61,6 +61,14 @@ _QUESTION = re.compile(
 _SKIP = re.compile(
     r"^\s*(skip( this| it)?( for now)?|later|not now|pass|leave it|"
     r"baad mein|abhi nahi|chor do|chhor do|chhod do|رہنے دیں|بعد میں)\s*[.!]*\s*$",
+    re.IGNORECASE,
+)
+
+
+# The Seller has had enough of the optional questions.
+_DONE = re.compile(
+    r"^\s*(i'?m done|i am done|done|that'?s all|that is all|no more|finish|bas|bas itna|"
+    r"ho gaya|بس|ہو گیا)\s*[.!]*\s*$",
     re.IGNORECASE,
 )
 
@@ -242,6 +250,8 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
             facts_of(listing),
         )
     pending = AssistantTurn.objects.filter(pk=turn.pk, reply_text="")
+    if _DONE.match(safe.value) and _enriching(session, listing):
+        return _skip(session, listing, turn, pending, finish=True)
     if _SKIP.match(safe.value):
         return _skip(session, listing, turn, pending)
     tapped = _tap(actor, session, listing, turn, pending, safe.value)
@@ -298,10 +308,23 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
     )
 
 
+def _enriching(session, listing) -> bool:
+    step = planner.next_step(listing, tuple(session.skipped))
+    return step is not None and step.kind == "enrich"
+
+
+def _applied(name: str, value):
+    """A saved value as the turn reports it (the amenities by their labels)."""
+    if name != enrich.AMENITIES:
+        return value
+    return amenities_text(value)
+
+
 def _tap(actor, session, listing, turn, pending, text: str) -> TurnResult | None:
-    """A tap on a choice the chat sets by code (price basis, rental period): saved as an
-    unconfirmed assistant value and answered without calling the model. None for any other
-    message, or when the value cannot be saved (the model then answers as usual)."""
+    """A tap on a choice the chat sets by code (price basis, rental period and the "stand out"
+    topics): saved as an unconfirmed assistant value and answered without calling the model.
+    None for any other message, or when the value cannot be saved (the model then answers as
+    usual)."""
     step = planner.next_step(listing, tuple(session.skipped))
     updates = planner.choice_updates(listing, step, text)
     if updates is None:
@@ -313,7 +336,7 @@ def _tap(actor, session, listing, turn, pending, text: str) -> TurnResult | None
     spoken = _language_of(session)
     replies = localized.SAVED[spoken]
     reply = replies[turn.sequence % len(replies)]
-    applied = [{"field": name, "value": value} for name, value in updates.items()]
+    applied = [{"field": name, "value": _applied(name, value)} for name, value in updates.items()]
     result = {
         "applied": applied, "rejected": [], "conflicts": [], "notices": [], "message": "",
         "language": spoken,
@@ -325,17 +348,20 @@ def _tap(actor, session, listing, turn, pending, text: str) -> TurnResult | None
     return TurnResult("success", "", turn_view(turn), after, facts_of(view))
 
 
-def _skip(session, listing, turn, pending) -> TurnResult:
-    """The Seller leaves the question just asked for the form: remember it, answer warmly, and
-    ask the next one. No model is called, so it costs nothing and cannot fail."""
+def _skip(session, listing, turn, pending, finish: bool = False) -> TurnResult:
+    """The Seller leaves the question just asked for the form (or, with `finish`, has had enough
+    of the optional ones): remember it, answer warmly, and ask the next one. No model is called,
+    so it costs nothing and cannot fail."""
     asked = planner.next_step(listing, tuple(session.skipped))
     names = [name for name in (asked.fields_asked if asked and asked.skippable else ())]
+    if finish:
+        names = [enrich.DONE]
     if names:
         session.skipped = sorted({*session.skipped, *names})
         session.save(update_fields=["skipped"])
     what = ", ".join(planner.label(n) for n in names) or "that"
     spoken = _language_of(session)
-    replies = localized.SKIPPED[spoken]
+    replies = localized.FINISHED[spoken] if finish else localized.SKIPPED[spoken]
     reply = replies[turn.sequence % len(replies)].format(what=what.capitalize())
     result = {
         "applied": [], "rejected": [], "conflicts": [], "notices": [], "message": "",

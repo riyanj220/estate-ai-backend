@@ -37,6 +37,45 @@ _TEXT = {
         "Tamam zaroori tafseelat mukammal hain. Ab aap apni listing ka jaiza le sakte hain.",
         "تمام ضروری تفصیلات مکمل ہیں۔ اب آپ اپنی لسٹنگ کا جائزہ لے سکتے ہیں۔",
     ),
+    "What does it have, and what is nearby? Tap all that apply.": (
+        "Is mein kya kya hai, aur qareeb kya hai? Jo bhi ho chun lein.",
+        "اس میں کیا کیا ہے، اور قریب کیا ہے؟ جو بھی ہو چن لیں۔",
+    ),
+    "What condition is it in?": ("Property ki halat kaisi hai?", "پراپرٹی کی حالت کیسی ہے؟"),
+    "Does it come furnished?": ("Kya yeh furnished hai?", "کیا یہ فرنشڈ ہے؟"),
+    "How many cars can park there?": (
+        "Wahan kitni gaariyan park ho sakti hain?",
+        "وہاں کتنی گاڑیاں کھڑی ہو سکتی ہیں؟",
+    ),
+    "Is there a lift in the building?": ("Building mein lift hai?", "عمارت میں لفٹ ہے؟"),
+    "Does it have a balcony or terrace?": ("Balcony ya terrace hai?", "بالکونی یا ٹیرس ہے؟"),
+    "Is there backup electricity?": ("Backup bijli ka intezam hai?", "بیک اپ بجلی کا انتظام ہے؟"),
+    "Is there a servant quarter?": ("Servant quarter hai?", "سرونٹ کوارٹر ہے؟"),
+    "Which year was it built?": ("Yeh kis saal bani thi?", "یہ کس سال بنی تھی؟"),
+    "Is it a corner plot?": ("Kya yeh corner plot hai?", "کیا یہ کارنر پلاٹ ہے؟"),
+    "Does it face a park?": ("Kya yeh park ke saamne hai?", "کیا یہ پارک کے سامنے ہے؟"),
+    "Does it have a boundary wall?": ("Boundary wall bani hui hai?", "چار دیواری بنی ہوئی ہے؟"),
+    "What is the possession status?": ("Possession ki kya surat hai?", "قبضے کی کیا صورت ہے؟"),
+    "What kind of road is it on?": ("Yeh kis tarah ki sarak par hai?", "یہ کس طرح کی سڑک پر ہے؟"),
+    "Is the price negotiable?": (
+        "Kya qeemat par baat ho sakti hai?",
+        "کیا قیمت پر بات ہو سکتی ہے؟",
+    ),
+    "When can the buyer move in?": (
+        "Khareedar kab shift ho sakta hai?",
+        "خریدار کب منتقل ہو سکتا ہے؟",
+    ),
+    "Which ownership document do you have?": (
+        "Aap ke paas malkiyat ka kaunsa kaghaz hai?",
+        "آپ کے پاس ملکیت کا کون سا کاغذ ہے؟",
+    ),
+    "How much is the security deposit?": ("Security deposit kitna hai?", "سیکیورٹی ڈپازٹ کتنا ہے؟"),
+    "Who may rent it?": ("Kiraye par kaun le sakta hai?", "کرائے پر کون لے سکتا ہے؟"),
+    "Are pets allowed?": ("Paaltu janwar rakhne ki ijazat hai?", "پالتو جانور رکھنے کی اجازت ہے؟"),
+    "Now add some photos. Listings with photos get far more attention from buyers.": (
+        "Ab kuch tasveerein laga dein. Tasveeron wali listing par khareedar zyada aate hain.",
+        "اب کچھ تصاویر لگا دیں۔ تصاویر والی لسٹنگ پر خریدار زیادہ آتے ہیں۔",
+    ),
     # hints
     "For example: 5 marla, 500 sq yd (gaz) or 1,200 sq ft. Roman Urdu is fine too.": (
         "Misal: 5 marla, 500 gaz ya 1,200 sq ft.",
@@ -77,6 +116,11 @@ SKIPPED = {
         "کوئی بات نہیں! {what} کو فارم کے لیے چھوڑ دیتے ہیں، جب آپ تیار ہوں۔",
         "ٹھیک ہے! {what} فارم میں بعد میں ہو جائے گا۔ آگے بڑھتے ہیں۔",
     ),
+}
+FINISHED = {
+    "en": ("Lovely, that is plenty of detail. Thank you!",),
+    "roman_urdu": ("Bahut khoob, itni tafseel kaafi hai. Shukriya!",),
+    "urdu": ("بہت خوب، اتنی تفصیل کافی ہے۔ شکریہ!",),
 }
 SAVED = {
     "en": ("Thank you, noted!", "Lovely, that is saved.", "Perfect, got it."),
