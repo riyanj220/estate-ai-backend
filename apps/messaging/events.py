@@ -17,3 +17,23 @@ class MessageSent(DomainEvent):
     seq: int
     sender_account_id: uuid.UUID
     recipient_account_ids: tuple[uuid.UUID, ...]
+
+
+@dataclass(frozen=True)
+class MessageDeleted(DomainEvent):
+    """A sender deleted one of their Messages, after commit."""
+
+    name = "messaging.message_deleted"
+    conversation_id: uuid.UUID
+    message_id: uuid.UUID
+    seq: int
+    recipient_account_ids: tuple[uuid.UUID, ...]
+
+
+@dataclass(frozen=True)
+class ParticipantTyping(DomainEvent):
+    """A participant is writing. Nothing is stored; only the other participant hears of it."""
+
+    name = "messaging.participant_typing"
+    conversation_id: uuid.UUID
+    recipient_account_ids: tuple[uuid.UUID, ...]

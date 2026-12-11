@@ -91,8 +91,10 @@ from apps.presentation.api.closure import ClosureRequestDetailView, ClosureReque
 from apps.presentation.api.conversations import (
     ConversationDetailView,
     ConversationMessagesView,
+    ConversationMessageView,
     ConversationReadView,
     ConversationsView,
+    ConversationTypingView,
     UnreadConversationsView,
 )
 from apps.presentation.api.estimates import (
@@ -609,6 +611,16 @@ urlpatterns = [
         "api/v1/conversations/<str:conversation_id>/messages",
         ConversationMessagesView.as_view(),
         name="conversation-messages",
+    ),
+    path(
+        "api/v1/conversations/<str:conversation_id>/messages/<str:message_id>",
+        ConversationMessageView.as_view(),
+        name="conversation-message",
+    ),
+    path(
+        "api/v1/conversations/<str:conversation_id>/typing",
+        ConversationTypingView.as_view(),
+        name="conversation-typing",
     ),
     path(
         "api/v1/conversations/<str:conversation_id>/read",

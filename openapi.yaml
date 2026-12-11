@@ -4545,6 +4545,66 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+    delete:
+      operationId: delete_conversation
+      description: Needs `X-CSRFToken`. Participants only. The Messages so far are
+        no longer shown to the caller and the chat leaves their inbox until a new
+        Message arrives. The other participant keeps everything.
+      summary: Delete a chat from the caller's own view
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - conversations
+      security:
+      - sessionCookie: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: '`unauthenticated`'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: a missing CSRF token
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: '`not_found`'
+        '400':
+          description: Bad request or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying, when known.
+              schema:
+                type: integer
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/conversations/{conversation_id}/messages:
     get:
       operationId: list_messages
@@ -4698,6 +4758,76 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/conversations/{conversation_id}/messages/{message_id}:
+    delete:
+      operationId: delete_message
+      description: Needs `X-CSRFToken`. The text is erased for both participants and
+        the Message shows as deleted. Only its sender may; anyone else gets `not_found`.
+      summary: Delete one of the caller's own Messages
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: message_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - conversations
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: '`unauthenticated`'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: '`messaging_email_unverified`, `messaging_unavailable` (suspended),
+            `forbidden` (administrator) or a missing CSRF token'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: '`not_found`'
+        '400':
+          description: Bad request or validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying, when known.
+              schema:
+                type: integer
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /api/v1/conversations/{conversation_id}/read:
     post:
       operationId: mark_conversation_read
@@ -4817,6 +4947,68 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
         '404':
           description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying, when known.
+              schema:
+                type: integer
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/conversations/{conversation_id}/typing:
+    post:
+      operationId: signal_typing
+      description: Needs `X-CSRFToken`; no body. Tells the other participant over
+        the live channel. Nothing is stored. Send it at most every few seconds while
+        the caller types.
+      summary: The caller is writing a Message
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - conversations
+      security:
+      - sessionCookie: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: '`unauthenticated`'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: '`messaging_email_unverified`, `messaging_unavailable` (suspended),
+            `forbidden` (administrator) or a missing CSRF token'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: '`not_found`'
+        '400':
+          description: Bad request or validation error
           content:
             application/json:
               schema:
@@ -15535,6 +15727,10 @@ components:
           description: Order within the Conversation, from 1.
         body:
           type: string
+          description: Empty once deleted.
+        deleted:
+          type: boolean
+          description: The sender deleted it.
         mine:
           type: boolean
         client_message_id:
@@ -15549,6 +15745,7 @@ components:
       - client_message_id
       - conversation_id
       - created_at
+      - deleted
       - id
       - mine
       - seq

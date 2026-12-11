@@ -10,7 +10,7 @@ from channels.layers import get_channel_layer
 from apps.governance.events import SupportChanged
 from apps.identity.events import AccountSessionEnded, AccountSuspended
 from apps.kernel import events
-from apps.messaging.events import MessageSent
+from apps.messaging.events import MessageDeleted, MessageSent, ParticipantTyping
 from apps.presentation.realtime import protocol
 from apps.presentation.realtime.consumers import group_of
 
@@ -21,6 +21,18 @@ def _send(account_id, message: dict) -> None:
 
 def push_message(event: MessageSent) -> None:
     payload = protocol.message_created(event.conversation_id, event.message_id, event.seq)
+    for account_id in set(event.recipient_account_ids):
+        _send(account_id, {"type": "live.event", "event": payload})
+
+
+def push_deleted(event: MessageDeleted) -> None:
+    payload = protocol.message_deleted(event.conversation_id, event.message_id, event.seq)
+    for account_id in set(event.recipient_account_ids):
+        _send(account_id, {"type": "live.event", "event": payload})
+
+
+def push_typing(event: ParticipantTyping) -> None:
+    payload = protocol.typing(event.conversation_id)
     for account_id in set(event.recipient_account_ids):
         _send(account_id, {"type": "live.event", "event": payload})
 
@@ -41,6 +53,8 @@ def register() -> None:
     """Subscribe unless already present (safe to call again after `events.clear()`)."""
     for event_type, handler in (
         (MessageSent, push_message),
+        (MessageDeleted, push_deleted),
+        (ParticipantTyping, push_typing),
         (SupportChanged, push_support),
         (AccountSessionEnded, check_sessions),
         (AccountSuspended, check_sessions),

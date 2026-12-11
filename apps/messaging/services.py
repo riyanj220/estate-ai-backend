@@ -23,10 +23,11 @@ from apps.kernel.errors import DomainError
 from apps.kernel.events import emit
 from apps.listings import selectors as listings
 from apps.messaging import selectors
-from apps.messaging.events import MessageSent
+from apps.messaging.events import MessageDeleted, MessageSent, ParticipantTyping
 from apps.messaging.models import MAX_BODY, Conversation, Message
 
 SCOPE = "message.send"
+DELETED_BODY = "(deleted)"  # what the row holds once the text is gone; never shown
 
 
 class MessageInvalid(DomainError):
@@ -239,3 +240,56 @@ def send_message(actor: Actor, conversation_id, body, idempotency_key) -> select
         message = _store(actor, row, text, idempotency_key)
         claim.complete(f"message:{message.id}")
         return selectors.message_view(actor, message)
+
+
+def delete_message(actor: Actor, conversation_id, message_id) -> selectors.MessageView:
+    """The sender deletes one of their own Messages for both participants: the text is erased
+    and a "deleted" mark stays in its place. Deleting it again changes nothing. A Message of the
+    other participant, or of another Conversation, is `not_found`. (A report already filed keeps
+    its own copy of the text.)"""
+    _require_sender(actor)
+    row = selectors.participating(actor, conversation_id)
+    key = listings.canonical_uuid(message_id)
+    with transaction.atomic():
+        message = (
+            Message.objects.select_for_update()
+            .filter(id=key, conversation_id=row.id, sender_account_id=actor.account_id)
+            .first()
+            if key
+            else None
+        )
+        if message is None:
+            raise DomainError("not_found")
+        if message.deleted_at is None:
+            message.body, message.deleted_at = DELETED_BODY, timezone.now()
+            message.save(update_fields=["body", "deleted_at"])
+            emit(
+                MessageDeleted(
+                    conversation_id=row.id,
+                    message_id=message.id,
+                    seq=message.seq,
+                    recipient_account_ids=(row.initiator_account_id, row.owner_account_id),
+                )
+            )
+    return selectors.message_view(actor, message)
+
+
+def delete_chat(actor: Actor, conversation_id) -> None:
+    """The caller removes a Conversation from their own view: its Messages so far are no longer
+    shown to them and it leaves their inbox until a new Message arrives. The other participant
+    keeps everything. Anyone else gets `not_found`."""
+    row = selectors.participating(actor, conversation_id)
+    mine = "initiator" if actor.account_id == row.initiator_account_id else "owner"
+    Conversation.objects.filter(id=row.id).update(
+        **{f"{mine}_cleared_seq": F("last_seq"), f"{mine}_read_seq": F("last_seq")}
+    )
+
+
+def typing(actor: Actor, conversation_id) -> None:
+    """Tell the other participant that the caller is writing. Stores nothing. Silently does
+    nothing in a Conversation that takes no more Messages."""
+    _require_sender(actor)
+    row = selectors.participating(actor, conversation_id)
+    if selectors.view_of(actor, row).read_only_reason is None:
+        other = selectors.counterpart_id(row, actor.account_id)
+        emit(ParticipantTyping(conversation_id=row.id, recipient_account_ids=(other,)))

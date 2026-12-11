@@ -10,6 +10,12 @@
       "$ref": "#/$defs/MessageCreated"
     },
     {
+      "$ref": "#/$defs/MessageDeleted"
+    },
+    {
+      "$ref": "#/$defs/ConversationTyping"
+    },
+    {
       "$ref": "#/$defs/SupportUpdated"
     }
   ],
@@ -52,6 +58,52 @@
         "conversation_id",
         "message_id",
         "seq"
+      ],
+      "additionalProperties": false
+    },
+    "MessageDeleted": {
+      "type": "object",
+      "description": "A sender deleted a Message: show it as deleted.",
+      "properties": {
+        "type": {
+          "const": "message.deleted"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "message_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "type",
+        "conversation_id",
+        "message_id",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "ConversationTyping": {
+      "type": "object",
+      "description": "The other participant is writing. Show it for a few seconds.",
+      "properties": {
+        "type": {
+          "const": "conversation.typing"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "type",
+        "conversation_id"
       ],
       "additionalProperties": false
     },

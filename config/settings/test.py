@@ -67,6 +67,8 @@ VALUATION_BACKGROUND_ESTIMATES = False
 
 # Tests never call a provider, whatever a developer's environment says.
 AI_PROVIDER = "stub"
+# and every per-job choice, so that a developer's own `.env` never sends a test to a real provider
+AI_LLM_PROVIDER = AI_ASSISTANT_PROVIDER = AI_SPEECH_PROVIDER = AI_EMBEDDING_PROVIDER = ""
 os.environ.pop("GEMINI_API_KEY", None)  # nor does the test process keep a real key
 GEMINI_API_KEY = ""
 GEMINI_MODEL = "gemini-test-model"

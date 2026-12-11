@@ -12,6 +12,8 @@ import uuid
 READY = "ready"
 MESSAGE_CREATED = "message.created"
 SUPPORT_UPDATED = "support.updated"
+MESSAGE_DELETED = "message.deleted"
+TYPING = "conversation.typing"
 
 # Close codes the client acts on (4000-4999 are for the application).
 CLOSE_RECEIVE_ONLY = 4403  # the client sent a frame
@@ -45,6 +47,18 @@ EVENTS = {
         message_id=_UUID,
         seq={"type": "integer", "minimum": 1},
     ),
+    "MessageDeleted": _event(
+        MESSAGE_DELETED,
+        "A sender deleted a Message: show it as deleted.",
+        conversation_id=_UUID,
+        message_id=_UUID,
+        seq={"type": "integer", "minimum": 1},
+    ),
+    "ConversationTyping": _event(
+        TYPING,
+        "The other participant is writing. Show it for a few seconds.",
+        conversation_id=_UUID,
+    ),
     "SupportUpdated": _event(
         SUPPORT_UPDATED,
         "A support request the account takes part in has a new message or was closed. Read it "
@@ -65,6 +79,14 @@ def message_created(conversation_id: uuid.UUID, message_id: uuid.UUID, seq: int)
         "message_id": str(message_id),
         "seq": seq,
     }
+
+
+def message_deleted(conversation_id: uuid.UUID, message_id: uuid.UUID, seq: int) -> dict:
+    return {**message_created(conversation_id, message_id, seq), "type": MESSAGE_DELETED}
+
+
+def typing(conversation_id: uuid.UUID) -> dict:
+    return {"type": TYPING, "conversation_id": str(conversation_id)}
 
 
 def support_updated(request_id: uuid.UUID) -> dict:

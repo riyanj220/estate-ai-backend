@@ -43,7 +43,8 @@ class MessageSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     conversation_id = serializers.UUIDField()
     seq = serializers.IntegerField(help_text="Order within the Conversation, from 1.")
-    body = serializers.CharField()
+    body = serializers.CharField(allow_blank=True, help_text="Empty once deleted.")
+    deleted = serializers.BooleanField(help_text="The sender deleted it.")
     mine = serializers.BooleanField()
     client_message_id = serializers.CharField(
         allow_null=True, help_text="The sender's `Idempotency-Key`; null on the other's."
@@ -270,6 +271,64 @@ class ConversationDetailView(NoStoreMixin, APIView):
     def get(self, request, conversation_id):
         found = selectors.get_conversation(get_actor(request), conversation_id)
         return Response(ConversationSerializer(conversation_data(found)).data)
+
+    @extend_schema(
+        operation_id="delete_conversation",
+        summary="Delete a chat from the caller's own view",
+        description=(
+            "Needs `X-CSRFToken`. Participants only. The Messages so far are no longer shown to "
+            "the caller and the chat leaves their inbox until a new Message arrives. The other "
+            "participant keeps everything."
+        ),
+        responses={
+            204: None,
+            **_refusals(s401="`unauthenticated`", s403="a missing CSRF token", s404="`not_found`"),
+        },
+    )
+    def delete(self, request, conversation_id):
+        services.delete_chat(get_actor(request), conversation_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ConversationMessageView(NoStoreMixin, APIView):
+    permission_classes = [RequireSignedIn]
+
+    @extend_schema(
+        operation_id="delete_message",
+        summary="Delete one of the caller's own Messages",
+        description=(
+            "Needs `X-CSRFToken`. The text is erased for both participants and the Message shows "
+            "as deleted. Only its sender may; anyone else gets `not_found`."
+        ),
+        responses={
+            200: MessageSerializer,
+            **_refusals(s401="`unauthenticated`", s403=_SEND_403, s404="`not_found`"),
+        },
+    )
+    def delete(self, request, conversation_id, message_id):
+        message = services.delete_message(get_actor(request), conversation_id, message_id)
+        return Response(MessageSerializer(message).data)
+
+
+class ConversationTypingView(NoStoreMixin, APIView):
+    permission_classes = [RequireSignedIn]
+
+    @extend_schema(
+        operation_id="signal_typing",
+        summary="The caller is writing a Message",
+        description=(
+            "Needs `X-CSRFToken`; no body. Tells the other participant over the live channel. "
+            "Nothing is stored. Send it at most every few seconds while the caller types."
+        ),
+        request=None,
+        responses={
+            204: None,
+            **_refusals(s401="`unauthenticated`", s403=_SEND_403, s404="`not_found`"),
+        },
+    )
+    def post(self, request, conversation_id):
+        services.typing(get_actor(request), conversation_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class ConversationMessagesView(NoStoreMixin, APIView):

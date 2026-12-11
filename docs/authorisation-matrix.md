@@ -100,10 +100,12 @@ whose permission is not explicit.
 | `/api/v1/assistant/sessions/<str:session_id>/description` | POST | signed_in | `apps.presentation.api.assistant.AssistantDescriptionView` |
 | `/api/v1/assistant/sessions/<str:session_id>/turns` | POST | signed_in | `apps.presentation.api.assistant.AssistantTurnsView` |
 | `/api/v1/conversations` | GET, POST | signed_in | `apps.presentation.api.conversations.ConversationsView` |
-| `/api/v1/conversations/<str:conversation_id>` | GET | signed_in | `apps.presentation.api.conversations.ConversationDetailView` |
+| `/api/v1/conversations/<str:conversation_id>` | DELETE, GET | signed_in | `apps.presentation.api.conversations.ConversationDetailView` |
 | `/api/v1/conversations/<str:conversation_id>/messages` | GET, POST | signed_in | `apps.presentation.api.conversations.ConversationMessagesView` |
+| `/api/v1/conversations/<str:conversation_id>/messages/<str:message_id>` | DELETE | signed_in | `apps.presentation.api.conversations.ConversationMessageView` |
 | `/api/v1/conversations/<str:conversation_id>/read` | POST | signed_in | `apps.presentation.api.conversations.ConversationReadView` |
 | `/api/v1/conversations/<str:conversation_id>/reports` | POST | signed_in | `apps.presentation.api.reports.ConversationReportsView` |
+| `/api/v1/conversations/<str:conversation_id>/typing` | POST | signed_in | `apps.presentation.api.conversations.ConversationTypingView` |
 | `/api/v1/conversations/unread-count` | GET | signed_in | `apps.presentation.api.conversations.UnreadConversationsView` |
 | `/api/v1/csrf` | GET | public | `apps.presentation.api.sessions.CsrfView` |
 | `/api/v1/email-changes/confirm` | POST | public | `apps.presentation.api.profile.EmailChangeConfirmView` |

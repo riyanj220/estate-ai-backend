@@ -170,6 +170,7 @@ def seed(canaries):
         owner_account_id=public[0].owner_account_id,
     )
     contexts += [{"conversation_id": conversation.id}]
+    contexts += [{"conversation_id": conversation.id, "message_id": uuid.UUID(int=1)}]
     # a Verification request: its registration number and note are private
     verification = VerificationRequest.objects.create(
         agency_account_id=public[1].owner_account_id,

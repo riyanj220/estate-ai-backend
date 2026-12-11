@@ -92,6 +92,7 @@ class MessageView:
     mine: bool
     client_message_id: str | None  # the caller's own Messages only
     created_at: datetime
+    deleted: bool = False  # the sender deleted it: `body` is empty
 
 
 @dataclass(frozen=True)
@@ -192,11 +193,19 @@ def _decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
     return position
 
 
+def cleared_seq(actor: Actor, row: Conversation) -> int:
+    """Up to which Message the caller deleted this chat from their own view."""
+    if actor.account_id == row.initiator_account_id:
+        return row.initiator_cleared_seq
+    return row.owner_cleared_seq
+
+
 def inbox(actor: Actor, cursor: str | None = None) -> InboxPage:
     """The caller's Conversations, as either participant, latest activity first (FR-50)."""
     require_reader(actor)
-    rows = Conversation.objects.filter(
-        Q(initiator_account_id=actor.account_id) | Q(owner_account_id=actor.account_id)
+    rows = Conversation.objects.filter(  # without the chats the caller deleted
+        Q(initiator_account_id=actor.account_id, last_seq__gt=F("initiator_cleared_seq"))
+        | Q(owner_account_id=actor.account_id, last_seq__gt=F("owner_cleared_seq"))
     )
     if cursor:
         at, key = _decode_cursor(cursor)
@@ -222,10 +231,11 @@ def message_view(actor: Actor, row: Message) -> MessageView:
         id=row.id,
         conversation_id=row.conversation_id,
         seq=row.seq,
-        body=row.body,
+        body="" if row.deleted_at else row.body,
         mine=mine,
         client_message_id=row.client_message_id if mine else None,
         created_at=row.created_at,
+        deleted=row.deleted_at is not None,
     )
 
 
@@ -248,6 +258,7 @@ def own_inquiry(actor: Actor, listing_id) -> ConversationView | None:
 def messages_after(actor: Actor, conversation_id, after: int = 0) -> MessagePage:
     """The Messages with `seq` above `after`, oldest first: the history and the resume read."""
     row = participating(actor, conversation_id)
+    after = max(after, cleared_seq(actor, row))
     found = list(
         Message.objects.filter(conversation_id=row.id, seq__gt=after).order_by("seq")[
             : MESSAGE_PAGE + 1
@@ -264,7 +275,7 @@ def report_evidence(actor: Actor, conversation_id, message_ids) -> Evidence:
     (`not_found` otherwise); an id that is not such a Message raises `InvalidSelection`."""
     row = participating(actor, conversation_id)
     wanted = set(message_ids)
-    thread = Message.objects.filter(conversation_id=row.id)
+    thread = Message.objects.filter(conversation_id=row.id, deleted_at__isnull=True)
     other = counterpart_id(row, actor.account_id)
     selected = list(thread.filter(id__in=wanted, sender_account_id=other).order_by("seq"))
     if not wanted or len(selected) != len(wanted):

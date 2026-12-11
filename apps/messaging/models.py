@@ -24,6 +24,10 @@ class Conversation(models.Model):
     last_seq = models.PositiveIntegerField(default=0)
     initiator_read_seq = models.PositiveIntegerField(default=0)
     owner_read_seq = models.PositiveIntegerField(default=0)
+    # "Delete chat" is one participant's own: everything up to this number is gone from their
+    # view, and the chat leaves their inbox until a newer Message arrives. The other keeps all.
+    initiator_cleared_seq = models.PositiveIntegerField(default=0)
+    owner_cleared_seq = models.PositiveIntegerField(default=0)
     last_message_at = models.DateTimeField(default=timezone.now)
     created_at = models.DateTimeField(default=timezone.now)
 
@@ -62,6 +66,9 @@ class Message(models.Model):
     body = models.TextField()
     client_message_id = models.CharField(max_length=128)
     created_at = models.DateTimeField(default=timezone.now)
+    # set when the sender deleted it: the text is gone (`body` holds a placeholder) and both
+    # participants see that a Message was deleted
+    deleted_at = models.DateTimeField(null=True)
 
     class Meta:
         constraints = [
