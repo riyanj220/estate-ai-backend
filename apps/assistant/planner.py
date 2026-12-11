@@ -25,6 +25,23 @@ _GROUPS = (
     (("bedrooms", "bathrooms"), "How many bedrooms and bathrooms does it have?"),
     (("title",), "What title would you like for the listing (at least 10 characters)?"),
 )
+# One required detail on its own (the rest of its group is filled), asked as a person would.
+_SINGLE = {
+    "area_value": "How big is it? Just the number is fine.",
+    "area_unit": "Which unit is that area in: marla, square yards or square feet?",
+    "bedrooms": "How many bedrooms does it have?",
+    "bathrooms": "How many bathrooms does it have?",
+    "asking_price": "What price are you asking, in rupees?",
+    "locality": "Which area or society is it in?",
+    "city": "Which city is it in?",
+}
+
+
+def single_question(field_id: str) -> str:
+    # "Could you tell me the ..." reads well for a singular or a plural name
+    return _SINGLE.get(field_id, f"Could you tell me the {label(field_id)}?")
+
+
 # How to answer, by the first field asked; plain examples the Seller can copy the shape of.
 _HINTS = {
     "area_value": "For example: 5 marla, 500 sq yd (gaz) or 1,200 sq ft. Roman Urdu is fine too.",
@@ -143,7 +160,7 @@ def next_step(listing: ListingView, skipped: tuple[str, ...] | list[str] = ()) -
         asked = tuple(name for name in names if name in missing and name not in held)
         if asked:
             if len([n for n in names if n in missing]) < len(names):
-                question = f"What is the {label(asked[0])}?"
+                question = single_question(asked[0])
             suggestion = suggested_title(listing) if "title" in asked else ""
             return NextStep(
                 "required",
@@ -174,7 +191,7 @@ def next_step(listing: ListingView, skipped: tuple[str, ...] | list[str] = ()) -
         if spec.ai_extractable:
             return NextStep(
                 "required",
-                f"What is the {label(spec.id)}?",
+                single_question(spec.id),
                 (spec.id,),
                 choices=_choices(spec, listing),
                 done=done,

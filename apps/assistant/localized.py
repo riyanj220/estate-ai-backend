@@ -76,6 +76,24 @@ _TEXT = {
         "Ab kuch tasveerein laga dein. Tasveeron wali listing par khareedar zyada aate hain.",
         "اب کچھ تصاویر لگا دیں۔ تصاویر والی لسٹنگ پر خریدار زیادہ آتے ہیں۔",
     ),
+    "How big is it? Just the number is fine.": (
+        "Yeh kitni bari hai? Sirf number bhi kaafi hai.",
+        "یہ کتنی بڑی ہے؟ صرف نمبر بھی کافی ہے۔",
+    ),
+    "Which unit is that area in: marla, square yards or square feet?": (
+        "Yeh area kis unit mein hai: marla, gaz ya square feet?",
+        "یہ رقبہ کس اکائی میں ہے: مرلہ، گز یا مربع فٹ؟",
+    ),
+    "How many bedrooms does it have?": ("Is mein kitne bedroom hain?", "اس میں کتنے بیڈروم ہیں؟"),
+    "How many bathrooms does it have?": (
+        "Is mein kitne bathroom hain?",
+        "اس میں کتنے باتھ روم ہیں؟",
+    ),
+    "Which area or society is it in?": (
+        "Yeh kis area ya society mein hai?",
+        "یہ کس علاقے یا سوسائٹی میں ہے؟",
+    ),
+    "Which city is it in?": ("Yeh kis shehar mein hai?", "یہ کس شہر میں ہے؟"),
     # hints
     "For example: 5 marla, 500 sq yd (gaz) or 1,200 sq ft. Roman Urdu is fine too.": (
         "Misal: 5 marla, 500 gaz ya 1,200 sq ft.",

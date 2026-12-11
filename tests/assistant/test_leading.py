@@ -123,6 +123,7 @@ def test_every_fixed_question_and_hint_has_a_translation():
     from apps.assistant import localized
 
     asked = {q for _, q in planner._GROUPS} | set(planner._HINTS.values())
+    asked |= set(planner._SINGLE.values())
     asked |= {q for q, _ in planner._TAP_QUESTIONS.values()} | {
         h for _, h in planner._TAP_QUESTIONS.values()
     }

@@ -55,3 +55,13 @@ def test_a_clarification_that_names_our_fields_is_not_shown():
     stub.reply = answer("Noted.", clarify="area_value اور area_unit")
     body = say(client, session_id, "it is big").json()
     assert body["turn"]["notices"] == []
+
+
+def test_a_single_missing_detail_is_asked_in_proper_words():
+    from apps.assistant import localized, planner
+
+    assert planner.single_question("bathrooms") == "How many bathrooms does it have?"
+    assert localized.text(planner.single_question("bathrooms"), "roman_urdu") == (
+        "Is mein kitne bathroom hain?"
+    )
+    assert planner.single_question("floor_number") == "Could you tell me the floor number?"

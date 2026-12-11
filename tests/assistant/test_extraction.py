@@ -152,7 +152,7 @@ def test_planner_asks_required_first_then_offers_review():
         return planner.next_step(view)
 
     assert planner.next_step(draft).fields_asked == ("area_value", "area_unit")
-    assert save(area_unit="sqyd").question == "What is the area value?"
+    assert save(area_unit="sqyd").question == "How big is it? Just the number is fine."
     assert save(area_value="240").fields_asked == ("asking_price",)
     assert save(asking_price="60000000").fields_asked == ("bedrooms", "bathrooms")
     assert save(bedrooms=5, bathrooms=6).fields_asked == ("title",)
