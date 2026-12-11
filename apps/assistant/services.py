@@ -16,7 +16,7 @@ from django.db.models import Max
 from django.utils import timezone
 
 from apps.assistant import description as describing
-from apps.assistant import enrich, localized, planner, prompts
+from apps.assistant import enrich, language, localized, planner, prompts
 from apps.assistant import extraction as extracting
 from apps.assistant.facts import Fact, amenities_text, facts_of
 from apps.assistant.models import AssistantSession, AssistantTurn
@@ -188,7 +188,7 @@ def _knowledge(actor: Actor, text: str) -> catalog.KnowledgeResult:
 
 
 def _request(
-    values: KnownValues, turn: AssistantTurn, safe: RedactedText, passages, listing
+    values: KnownValues, turn: AssistantTurn, safe: RedactedText, passages, listing, spoken: str
 ) -> LLMRequest:
     earlier = list(
         AssistantTurn.objects.filter(session_id=turn.session_id, sequence__lt=turn.sequence)
@@ -208,7 +208,7 @@ def _request(
         for p in passages
     )
     return LLMRequest(
-        system=redact(prompts.SYSTEM, KnownValues()),
+        system=redact(prompts.system(language.NAMES[spoken]), KnownValues()),
         input=safe,
         history=history,
         context=context,
@@ -220,6 +220,17 @@ def _clean_reply(text: str, values: KnownValues) -> str:
     """Model output is untrusted: plain characters only, redacted, bounded."""
     plain = _CONTROL.sub("", text[: MAX_REPLY * 2].replace("\r\n", "\n"))
     return redact(plain, values).value[:MAX_REPLY].strip()
+
+
+_FIELD_ID = re.compile(r"\b[a-z]+_[a-z_]+\b")  # "area_value": internal, not for the Seller
+_SENTENCE = re.compile(r"(?<=[.!?؟۔])\s+")
+
+
+def _without_questions(reply: str) -> str:
+    """The reply without the questions in it. The model is told not to ask for the next detail
+    and still does, which would put the same question on screen twice."""
+    kept = [s for s in _SENTENCE.split(reply) if not s.rstrip().endswith(("?", "؟"))]
+    return " ".join(kept).strip()
 
 
 def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
@@ -260,7 +271,8 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
     answered = False
     try:
         knowledge = _knowledge(actor, safe.value)
-        request = _request(values, turn, safe, knowledge.passages, listing)
+        spoken = language.detect(safe.value) or _language_of(session)
+        request = _request(values, turn, safe, knowledge.passages, listing, spoken)
         result = gateway.complete(actor, gateway.ASSISTANT_TURN, request)
         if not result.ok:
             if result.outcome == "blocked":
@@ -269,9 +281,10 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
         parsed = extracting.parse(result.value.text)
         if parsed is None:
             return TurnResult("error", gateway.MESSAGES["error"], None)
-        reply = _clean_reply(parsed.reply, values) or (
-            "Noted." if parsed.fields or parsed.nearby else ""
-        )
+        reply = _clean_reply(parsed.reply, values)
+        if reply and not _QUESTION.search(safe.value):  # the application asks the next one
+            reply = _without_questions(reply) or localized.SAVED[spoken][0]
+        reply = reply or ("Noted." if parsed.fields or parsed.nearby else "")
         if not reply:
             return TurnResult("error", gateway.MESSAGES["error"], None)
         turn.reply_text = reply
@@ -285,12 +298,13 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
             notices = []
             if safe.value != text:
                 notices.append(extracting.CONTACT_NOTICE)
-            if parsed.clarify:
-                notices.append(_clean_reply(parsed.clarify, values))
+            clarify = _clean_reply(parsed.clarify, values) if parsed.clarify else ""
+            if clarify and not _FIELD_ID.search(clarify):  # never our field names
+                notices.append(clarify)
             notices.append(extracting.unmatched_notice(parsed.unmatched, safe.value))
             turn.result = written.as_json([n for n in notices if n]) | {
                 "message": notice,
-                "language": localized.pick(parsed.language),
+                "language": spoken,
             }
             if not pending.update(
                 reply_text=turn.reply_text, sources=turn.sources, result=turn.result

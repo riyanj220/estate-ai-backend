@@ -18,6 +18,8 @@ SYSTEM = (
     "`nearby` and `unmatched_nearby`.\n"
     "- `language` is the language of the Seller's newest message: en (English), roman_urdu "
     "(Urdu in Latin letters) or urdu (Urdu script).\n"
+    "- Property shorthand: 'bed', 'beds' or 'BR' are bedrooms, 'bath' bathrooms, so '3 bed DD' "
+    "is 3 bedrooms with a drawing and dining room.\n"
     "- Begin `reply` with one short, friendly sentence that shows you understood what the "
     "Seller just said (for example the place and size), never a bare 'Got it'. If they only asked "
     "a question, just answer it.\n"
@@ -47,3 +49,8 @@ SYSTEM = (
     "later. Never make them feel behind.\n"
     "- Keep `reply` brief, in plain text without markdown or HTML."
 )
+
+
+def system(language_name: str) -> str:
+    """The instructions with the language to answer in, which code has already worked out."""
+    return f"{SYSTEM}\n- Write `reply` and `clarify` in {language_name}."
