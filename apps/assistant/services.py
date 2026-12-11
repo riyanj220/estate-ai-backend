@@ -29,7 +29,7 @@ from apps.assistant.selectors import (
 )
 from apps.catalog import extraction, registry
 from apps.catalog import selectors as catalog
-from apps.kernel import ratelimit
+from apps.kernel import memo, ratelimit
 from apps.kernel.actor import Actor
 from apps.kernel.ai import gateway
 from apps.kernel.ai.known_values import known_values_for
@@ -233,6 +233,7 @@ def _without_questions(reply: str) -> str:
     return " ".join(kept).strip()
 
 
+@memo.once()
 def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
     """One turn. Refusals, in order: `unauthenticated`, `not_found` (not the caller's session),
     `forbidden` (no `edit_drafts`), `conflict` (not a Draft any more), invalid values, then
@@ -243,8 +244,8 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
     no model (Story 5.14); `next_step` and `summary` show the Draft as it is now. A turn that was
     not answered stored nothing, so its repeat is processed. The extracted fields are
     written against the revision read BEFORE the model call, in the same transaction as the turn."""
-    session = owned_session(actor, session_id)
-    listing = listings.require_draft(actor, session.listing_id)
+    session = owned_session(actor, session_id, check_listing=False)
+    listing = listings.require_draft(actor, session.listing_id)  # not owned is `not_found`
     text, key = _check(message, client_turn_id)
     values = known_values_for(actor)
     safe = redact(text, values)
@@ -314,7 +315,12 @@ def send_turn(actor: Actor, session_id, message, client_turn_id) -> TurnResult:
     finally:
         if not answered:
             pending.delete()
-    after = listings.require_draft(actor, session.listing_id)
+    # The write answered with the Draft as it now is; it is read again only if nothing was
+    # written because something went wrong (the Seller may have changed it meanwhile).
+    after = written.view
+    if after is None:
+        troubled = written.conflicts or written.rejected
+        after = listings.require_draft(actor, session.listing_id) if troubled else listing
     ahead = planner.next_step(after, tuple(session.skipped))
     spoken = turn.result.get("language", "en")
     return TurnResult(

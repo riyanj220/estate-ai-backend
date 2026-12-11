@@ -109,6 +109,7 @@ class Written:
     applied: dict = field(default_factory=dict)  # field id -> wire value
     rejected: dict = field(default_factory=dict)  # field id -> code
     conflicts: list = field(default_factory=list)
+    view: ListingView | None = None  # the Draft after the write, when something was written
 
     def as_json(self, notices: list[str]) -> dict:
         if self.rejected:
@@ -300,6 +301,7 @@ def apply(
                 out.rejected[name] = invalid.fields.get(name, "invalid")
                 del pending[name]
         else:
+            out.view = view
             for name in pending:
                 if name == AMENITIES:
                     out.applied[name] = amenities_text(nearby)

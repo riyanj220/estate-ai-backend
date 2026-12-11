@@ -10,6 +10,7 @@ from django.db.models import Case, IntegerField, Value, When
 from django.db.models.functions import Lower
 
 from apps.catalog.models import AMENITY_KINDS, Amenity, City, KnowledgeChunk, Locality
+from apps.kernel import memo
 from apps.kernel.actor import Actor, require_admin
 from apps.kernel.ai import gateway
 from apps.kernel.ai.known_values import known_values_for
@@ -54,12 +55,14 @@ def parse_uuid(value) -> uuid.UUID | None:
 _as_uuid = parse_uuid
 
 
+@memo.remembered
 def list_cities() -> tuple[CityRef, ...]:
     """Active cities ordered by name, case-insensitively."""
     rows = City.objects.filter(is_active=True).order_by(Lower("name"), "name", "id")
     return tuple(CityRef(id=c.id, name=c.name) for c in rows.only("id", "name"))
 
 
+@memo.remembered
 def get_city(city_id) -> CityRef | None:
     """An active city by id; inactive, unknown or malformed ids give None."""
     key = _as_uuid(city_id)
@@ -84,6 +87,7 @@ def list_localities(city_id) -> tuple[LocalityRef, ...] | None:
     )
 
 
+@memo.remembered
 def get_locality(locality_id) -> LocalityRef | None:
     """An active locality of an active city by id, with its city id; unknown, inactive or
     malformed ids (and a locality of an inactive city) give None."""
@@ -100,6 +104,7 @@ def get_locality(locality_id) -> LocalityRef | None:
     return LocalityRef(id=row.id, name=row.name, kind=row.kind, city_id=row.city_id)
 
 
+@memo.remembered
 def active_localities() -> tuple[LocalityRef, ...]:
     """Every active locality of every active city, for matching names in text (small and
     bounded reference data)."""
@@ -131,6 +136,7 @@ class AmenityRef:
     group: str
 
 
+@memo.remembered
 def list_amenities() -> tuple[AmenityRef, ...]:
     """Active amenities: kind in the order on_property, community, nearby, then `sort_order`
     (then code, so the order is total). Small and bounded: unpaginated."""

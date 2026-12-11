@@ -91,8 +91,10 @@ def session_view(row: AssistantSession, listing: listings.ListingView) -> Sessio
     )
 
 
-def owned_session(actor: Actor, session_id) -> AssistantSession:
-    """The caller's own session about a Listing it can still see; anything else is `not_found`."""
+def owned_session(actor: Actor, session_id, check_listing: bool = True) -> AssistantSession:
+    """The caller's own session about a Listing it can still see; anything else is `not_found`.
+    `check_listing=False` is for a caller that reads the Listing right after (which refuses the
+    same way), so the Listing is not loaded twice."""
     require_signed_in(actor)
     key = listings.canonical_uuid(session_id)
     row = (
@@ -102,7 +104,8 @@ def owned_session(actor: Actor, session_id) -> AssistantSession:
     )
     if row is None:
         raise DomainError("not_found")
-    listings.get_owned_listing(actor, row.listing_id)
+    if check_listing:
+        listings.get_owned_listing(actor, row.listing_id)
     return row
 
 

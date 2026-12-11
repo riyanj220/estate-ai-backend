@@ -72,6 +72,7 @@ from apps.listings.selectors import (
     GRACE_DAYS,
     IDLE_DAYS,
     LATE_AFTER_DAYS,
+    OWNER_RELATED,
     REGRACE_DAYS,
     FloorPlanView,
     ImageView,
@@ -256,15 +257,17 @@ def _revision_changes(changed: Mapping[str, object]) -> dict[str, object]:
 
 
 def _locked_owned(key, actor) -> PropertyListing:
-    # Locks only the listing row; the terms row is protected by it.
-    row = (
+    # Locks only the listing row; the terms row is protected by it. A lock cannot span the
+    # optional rows (an outer join), so they are read after it, all in one query.
+    locked = (
         PropertyListing.objects.select_for_update()
         .filter(id=key, owner_account_id=actor.account_id)
+        .values_list("pk", flat=True)
         .first()
     )
-    if row is None:
+    if locked is None:
         raise DomainError("not_found")
-    return row
+    return PropertyListing.objects.select_related(*OWNER_RELATED).get(pk=locked)
 
 
 @dataclass(frozen=True)
