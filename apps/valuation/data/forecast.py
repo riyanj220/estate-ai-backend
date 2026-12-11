@@ -1,5 +1,6 @@
-"""The versioned forecast scenario parameters (`forecast_v<n>.yaml`). The forecast itself is
-Story 4.7; this only loads and validates the parameters."""
+"""The fixed growth rates of forecast version 1 (`forecast_v1.yaml`): one assumed rate per tier.
+The forecast shown now is learnt from sales (`trends`); these remain as the simple guess it is
+tested against."""
 
 from dataclasses import dataclass
 from decimal import Decimal

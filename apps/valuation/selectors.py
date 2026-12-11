@@ -15,7 +15,7 @@ from apps.kernel.actor import Actor, ActorKind
 from apps.kernel.ai import oversight
 from apps.kernel.errors import DomainError
 from apps.listings import selectors as listings
-from apps.valuation import features, model_store, supportability
+from apps.valuation import features, forecasting, model_store, supportability
 from apps.valuation.data import localities
 from apps.valuation.models import PriceEstimate, ValuationModelVersion
 
@@ -153,7 +153,8 @@ def current_estimate(actor: Actor, listing_id) -> EstimateOutcome:
             found.value,
             found.model_version,
             found.estimated_at,
-            forecast=found.forecast,
+            # worked out when read, so an estimate stored earlier shows today's forecast
+            forecast=forecasting.compute(found.value, locality),
             drivers=found.drivers,
         )
     if actor.kind is not ActorKind.USER:

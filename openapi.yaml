@@ -16345,10 +16345,66 @@ components:
       - percent
     PriceForecast:
       type: object
-      description: 'The 5-Year Price Forecast: assumed growth scenarios, not a guaranteed
-        return.'
+      description: |-
+        The 5-Year Price Forecast: the locality's price trend, learnt from a synthetic sales
+        history, carried forward. Not a guaranteed return.
       properties:
         horizon_years:
+          type: integer
+        low:
+          type: string
+          description: PKR at the end, a decimal string.
+        base:
+          type: string
+          description: PKR at the end, a decimal string.
+        high:
+          type: string
+          description: PKR at the end, a decimal string.
+        annual_growth_percent:
+          type: string
+          description: The yearly growth carried forward, one decimal.
+        past_growth_percent:
+          type: string
+          description: The yearly growth of the last five years in this locality,
+            one decimal.
+        sales:
+          type: integer
+          description: Sales in this locality the trend rests on.
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceHistoryPoint'
+          description: Past years, oldest first.
+        projection:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceProjectionPoint'
+          description: Each year ahead.
+      required:
+      - annual_growth_percent
+      - base
+      - high
+      - history
+      - horizon_years
+      - low
+      - past_growth_percent
+      - projection
+      - sales
+    PriceHistoryPoint:
+      type: object
+      properties:
+        year:
+          type: integer
+        value:
+          type: string
+          description: 'PKR: what the estimate would have been that year.'
+      required:
+      - value
+      - year
+    PriceProjectionPoint:
+      type: object
+      properties:
+        year:
           type: integer
         low:
           type: string
@@ -16362,8 +16418,8 @@ components:
       required:
       - base
       - high
-      - horizon_years
       - low
+      - year
     Profile:
       type: object
       properties:

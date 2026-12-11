@@ -69,13 +69,35 @@ class PriceComparisonSerializer(serializers.Serializer):
     percent = serializers.CharField(help_text="Percent above or below the estimate, one decimal.")
 
 
-class PriceForecastSerializer(serializers.Serializer):
-    """The 5-Year Price Forecast: assumed growth scenarios, not a guaranteed return."""
+class PriceHistoryPointSerializer(serializers.Serializer):
+    year = serializers.IntegerField()
+    value = serializers.CharField(help_text="PKR: what the estimate would have been that year.")
 
-    horizon_years = serializers.IntegerField()
+
+class PriceProjectionPointSerializer(serializers.Serializer):
+    year = serializers.IntegerField()
     low = serializers.CharField(help_text="PKR, a decimal string.")
     base = serializers.CharField(help_text="PKR, a decimal string.")
     high = serializers.CharField(help_text="PKR, a decimal string.")
+
+
+class PriceForecastSerializer(serializers.Serializer):
+    """The 5-Year Price Forecast: the locality's price trend, learnt from a synthetic sales
+    history, carried forward. Not a guaranteed return."""
+
+    horizon_years = serializers.IntegerField()
+    low = serializers.CharField(help_text="PKR at the end, a decimal string.")
+    base = serializers.CharField(help_text="PKR at the end, a decimal string.")
+    high = serializers.CharField(help_text="PKR at the end, a decimal string.")
+    annual_growth_percent = serializers.CharField(
+        help_text="The yearly growth carried forward, one decimal."
+    )
+    past_growth_percent = serializers.CharField(
+        help_text="The yearly growth of the last five years in this locality, one decimal."
+    )
+    sales = serializers.IntegerField(help_text="Sales in this locality the trend rests on.")
+    history = PriceHistoryPointSerializer(many=True, help_text="Past years, oldest first.")
+    projection = PriceProjectionPointSerializer(many=True, help_text="Each year ahead.")
 
 
 class PriceDriverSerializer(serializers.Serializer):

@@ -19,7 +19,10 @@ reported accuracy shows that the pipeline works on that synthetic data; it says 
 | `data/localities.yaml` | tier and base rate of each locality (versioned) |
 | `data/generator.py` | the synthetic dataset |
 | `data/training.py` | split, model, metrics, gate |
-| `data/forecast_v1.yaml`, `data/forecast.py` | forecast scenario parameters and their loader |
+| `data/sales.py` | the synthetic sales history |
+| `data/trends.py`, `data/artifacts/price-trends-1.json` | the learnt locality trends and their test |
+| `forecasting.py` | applies a trend to an estimate |
+| `data/forecast_v1.yaml`, `data/forecast.py` | the old fixed rates, kept as the comparison |
 | `data/artifacts/` | committed model (`.pkl`) and its manifest (`.json`) |
 | `features.py` | the one feature builder (training and inference) |
 | `model_store.py` | artifact paths and hash-checked loading |
@@ -112,20 +115,35 @@ uv run python manage.py train_valuation_model --model-version 2   # writes data/
 - To retrain: change the data or code, train the next version, commit both files, register after deploying. Raise
   `FEATURE_SCHEMA_VERSION` if features change. A registered version never changes its artifact.
 
-## Forecast scenario parameters (version 1)
+## The 5-year forecast (version 2): trends learnt from sales
 
-Assumed yearly growth by locality tier, compounded over 5 years: `value(n) = estimate x (1 + rate) ^ n`. These are
-scenarios, not predictions or guaranteed returns. `forecasting.compute` gives low, base and high to the nearest
-PKR 1 000; they are stored with each estimate (`PriceEstimate.forecast`, with the parameter version).
+**The sales history is synthetic** (`data/sales.py`, seed `20261212`): 40 000 sales from 2018 to
+2026. Each is a property like those of the price dataset, priced for today and moved back by its
+locality's price level of that year. Every locality gets its own yearly growth (around 10% premium,
+9% upper_mid, 7.5% mid, 6% affordable, spread 2.5 points), a swing shared by the city (slow
+2019-2020, boom 2021-2022, cooling 2023) and noise of its own.
 
-| Tier | Low | Base | High |
-| --- | --- | --- | --- |
-| premium | 5% | 9% | 13% |
-| upper_mid | 5% | 8% | 12% |
-| mid | 4% | 8% | 11% |
-| affordable | 3% | 7% | 10% |
+**Training** (`data/trends.py`, `python manage.py train_price_trends`, artifact
+`data/artifacts/price-trends-1.json`):
 
-A released file is never edited (a test pins its hash): add `forecast_v2.yaml` and raise `FORECAST_VERSION`.
+1. A linear regression explains the log price per square foot by the property's details, its
+   locality and the year, which separates price movement from a change in what happened to sell.
+   The residuals per locality and year give each locality a price index.
+2. A straight line through the log of that index is the locality's yearly growth (70% its own, 30%
+   its tier's); how far the years stray from the line is its uncertainty.
+
+The gradient boosting price model is not used for this: a tree model cannot predict beyond the
+years it has seen.
+
+**Test:** trained on sales up to 2023 only and asked about 2026, the average miss over the 71
+localities is **4.0%**, against 6.1% for one assumed rate per tier (version 1,
+`data/forecast_v1.yaml`) and 22.1% for "prices stay the same". It shows the method recovers trends
+that are in the data; it says nothing about the real market.
+
+**Served** (`forecasting.compute`): the past as the estimate moved back by the index, each of the
+next five years as low, middle and high (middle = estimate x e^(growth x years); low and high span
+about 80% and widen with the square root of the years), the past and expected yearly growth, and the
+number of sales behind it. It is worked out when read, so older stored estimates show it too.
 
 ## Estimate requests (Story 4.3)
 
@@ -181,7 +199,7 @@ answers the estimate shape above plus:
 | --- | --- |
 | `asking_total` | total Asking price; a `per_unit` price times the area in its unit; null for rent |
 | `comparison` | `{verdict, percent}`: the Asking price is `about_equal` (within 5% inclusive), `above` or `below` the estimate |
-| `forecast` | `{horizon_years, low, base, high}`; null whenever the estimate is unavailable |
+| `forecast` | `{horizon_years, low, base, high, annual_growth_percent, past_growth_percent, sales, history, projection}`; null whenever the estimate is unavailable |
 | `can_recompute` | true for the signed-in owner |
 
 No user-facing string may say "demo" or "demonstration" (SM-4c, `tests/architecture/test_no_demo_wording.py`; the

@@ -81,8 +81,12 @@ def test_publishing_stores_an_estimate_that_a_visitor_reads(owner, commit):
     assert data["comparison"]["verdict"] == "below"
     forecast = data["forecast"]
     assert forecast["horizon_years"] == 5
-    assert row.value < Decimal(forecast["low"]) <= Decimal(forecast["base"])
-    assert Decimal(forecast["base"]) <= Decimal(forecast["high"])
+    assert row.value < Decimal(forecast["base"])
+    assert Decimal(forecast["low"]) <= Decimal(forecast["base"]) <= Decimal(forecast["high"])
+    # the past ends at today's estimate; the future runs five years on
+    assert forecast["history"][-1]["value"] == f"{round(row.value, -3):.2f}"
+    assert [p["year"] for p in forecast["projection"]] == list(range(2027, 2032))
+    assert forecast["sales"] > 100
     assert row.forecast == forecasting.compute(row.value, row.inputs["locality"])
     assert PriceEstimate.objects.count() == 1
 
@@ -221,8 +225,22 @@ def test_the_forecast_is_ordered_and_reproducible_for_every_locality():
         found = forecasting.compute(Decimal("10000000"), name)
         assert found == forecasting.compute(Decimal("10000000"), name)
         assert Decimal(found["low"]) <= Decimal(found["base"]) <= Decimal(found["high"])
-    premium = next(n for n, tier in localities.load().tiers.items() if tier == "premium")
-    assert forecasting.compute(Decimal("10000000"), premium)["base"] == "15386000.00"
+
+
+def test_the_range_widens_the_further_ahead_the_forecast_looks():
+    for name in localities.load().base_rates:
+        points = forecasting.compute(Decimal("10000000"), name)["projection"]
+        widths = [(Decimal(p["high"]) - Decimal(p["low"])) / Decimal(p["base"]) for p in points]
+        assert widths == sorted(widths)
+
+
+def test_an_estimate_stored_with_the_old_forecast_is_served_with_the_new_one(owner, commit):
+    view = draft(owner, bedrooms=3, amenities={})
+    publish(owner, view, commit)
+    old = {"version": 1, "horizon_years": 5, "low": "1.00", "base": "2.00", "high": "3.00"}
+    PriceEstimate.objects.update(forecast=old)
+    served = visitor_read(view.id)["forecast"]
+    assert served["history"] and served["base"] != "2.00"
 
 
 def test_an_estimate_says_what_moves_it(owner, commit):
