@@ -256,3 +256,24 @@ def test_an_unusable_description_changes_nothing(reply):
     body = describe(client, session_id, 2).json()
     assert body["outcome"] == "error" and body["listing"] is None
     assert current(account, draft).fields["description"] is None
+
+
+def test_a_paragraph_sent_as_a_string_or_broken_does_not_lose_the_others():
+    account, draft, client, session_id = start()
+    listings.apply_updates(user(account), draft.id, 1, FACTS)
+    first = {"sentences": [{"text": "This house is for sale.", "fields": ["purpose", "subtype"]}]}
+    second = {"sentences": [{"text": "It has 5 bedrooms.", "fields": ["bedrooms"]}]}
+    stub.reply = json.dumps({"paragraphs": [first, json.dumps(second), "not json", {"x": 1}]})
+    body = describe(client, session_id, 2).json()
+    assert body["outcome"] == "success", body
+    assert body["listing"]["fields"]["description"] == (
+        "This house is for sale.\n\nIt has 5 bedrooms."
+    )
+
+
+def test_an_unusable_answer_is_asked_for_once_more():
+    account, draft, client, session_id = start()
+    listings.apply_updates(user(account), draft.id, 1, FACTS)
+    stub.reply = "plain prose"
+    assert describe(client, session_id, 2).json()["outcome"] == "error"
+    assert len(llm_requests()) == 2

@@ -14,6 +14,7 @@ from apps.assistant.facts import SYNONYMS, Fact, amenity_labels, mentions
 from apps.kernel.ai.redaction import KnownValues, redact
 
 MIN_PARAGRAPHS, MAX_PARAGRAPHS = 2, 4
+MIN_SENTENCES_ALONE = 3  # what a single paragraph needs to stand as a description
 MAX_SENTENCE = 300
 MAX_PARAGRAPH = 700
 MAX_ANSWER = 20_000
@@ -27,6 +28,10 @@ SYSTEM = (
     "claim of verification or approval.\n"
     "- Write 2 to 4 short paragraphs of plain text: no markdown, no HTML, no contact details, "
     "no invitation to call.\n"
+    "- Write friendly, flowing sentences that join related facts (type, size and place; then "
+    "rooms and floors; then features nearby), with no praise words such as spacious, ideal or "
+    "sought-after. Do not mention "
+    "the price, the price basis or the title: the page already shows them.\n"
     "- Write numbers as digits, exactly as the facts give them.\n"
     "- Answer with JSON that follows the schema. Every sentence lists in `fields` the fact "
     "names it rests on."
@@ -88,15 +93,28 @@ def _claim(raw, given: dict[str, str], groups, values: KnownValues) -> Claim | N
     return Claim(text, tuple(dict.fromkeys(cited)))
 
 
+def _sentences(paragraph) -> list | None:
+    """The sentences of one paragraph of the answer, or None to skip it. A model sometimes sends a
+    paragraph as a JSON string instead of an object, which is read all the same: one badly shaped
+    paragraph must not throw away the good ones."""
+    try:
+        if isinstance(paragraph, str):
+            paragraph = json.loads(paragraph)
+        sentences = paragraph["sentences"]
+    except (ValueError, KeyError, TypeError, RecursionError):
+        return None
+    return sentences if isinstance(sentences, list) else None
+
+
 def read(answer: str, facts: tuple[Fact, ...], values: KnownValues):
     """(description, claims), or None when fewer than two paragraphs survive."""
     if len(answer) > MAX_ANSWER:
         return None
     try:
-        paragraphs = json.loads(answer)["paragraphs"]
-        raw = [list(p["sentences"]) for p in paragraphs]
+        paragraphs = list(json.loads(answer)["paragraphs"])
     except (ValueError, KeyError, TypeError, RecursionError):
         return None
+    raw = [sentences for p in paragraphs if (sentences := _sentences(p)) is not None]
     given = {f.field: f.value for f in facts}
     # every catalogue amenity and nearby facility, by the words that name it
     groups = [SYNONYMS.get(code, (label,)) for code, label in amenity_labels().items()]
@@ -111,6 +129,7 @@ def read(answer: str, facts: tuple[Fact, ...], values: KnownValues):
         if kept and len(texts) < MAX_PARAGRAPHS:
             texts.append(" ".join(c.text for c in kept))
             claims.extend(kept)
-    if len(texts) < MIN_PARAGRAPHS:
+    # One rich paragraph is a description too; one or two stray sentences are not.
+    if len(texts) < MIN_PARAGRAPHS and len(claims) < MIN_SENTENCES_ALONE:
         return None
     return "\n\n".join(texts), tuple(claims)

@@ -353,6 +353,7 @@ DESCRIPTION_FAILED = (
     "it yourself."
 )
 _FIXED = frozenset({"purpose", "category", "subtype"})  # chosen when the Draft starts
+DESCRIPTION_ATTEMPTS = 2
 
 
 def _is_manual(listing: ListingView) -> bool:
@@ -395,12 +396,16 @@ def write_description(actor: Actor, session_id, base_revision, replace=False) ->
         context=tuple(lines),
         schema=describing.schema(facts),
     )
-    result = gateway.complete(actor, gateway.DESCRIPTION, request)
-    if not result.ok:
-        if result.outcome == "blocked":
-            raise ratelimit.RateLimited(result.retry_after)
-        return DescriptionResult(result.outcome, result.message)
-    answer = describing.read(result.value.text, facts, values)
+    answer = None
+    for _attempt in range(DESCRIPTION_ATTEMPTS):  # a model's answer is now and then unusable
+        result = gateway.complete(actor, gateway.DESCRIPTION, request)
+        if not result.ok:
+            if result.outcome == "blocked":
+                raise ratelimit.RateLimited(result.retry_after)
+            return DescriptionResult(result.outcome, result.message)
+        answer = describing.read(result.value.text, facts, values)
+        if answer is not None:
+            break
     if answer is None:
         return DescriptionResult("error", DESCRIPTION_FAILED, left_out=tuple(left_out))
     text, claims = answer
