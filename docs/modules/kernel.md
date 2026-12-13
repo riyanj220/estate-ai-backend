@@ -80,6 +80,13 @@ An upload is checked in this order, and refused with the code shown:
 - **Rate limits**: the `RateLimitPolicy` table is the only source of limits. Edit a row to change
   one. Addresses are stored only as keyed hashes.
 
+## How it works inside
+
+| Page | Answers |
+| --- | --- |
+| [One AI call](kernel/ai-gateway-inside.md) | redaction, limits, budget, providers |
+| [Events and safety records](kernel/services-inside.md) | events, background work, idempotency, audit, files, mail |
+
 ## Data
 
 `RateLimitPolicy`, `RateLimitCounter`, `IdempotencyRecord`, `FeatureFlag`, `AiRequestLog`,
