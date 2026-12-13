@@ -53,6 +53,13 @@ The recording (type checked from its bytes, size capped) goes to a speech model 
 text for the user to check. Then it is an ordinary search. Audio cannot be redacted, and the website
 says it is sent to an outside service.
 
+## How it works inside
+
+| Page | Answers |
+| --- | --- |
+| [From a sentence to filters](search/reading-a-request.md) | what the model returns and what code does with it |
+| [Meaning and voice](search/meaning-and-voice.md) | where vectors are stored, when they are made, how ranking works |
+
 ## Limits and failures
 
 10 searches a minute for visitors, 30 an hour signed in. If the model is unavailable the page says
