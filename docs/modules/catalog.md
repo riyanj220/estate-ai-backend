@@ -86,6 +86,13 @@ questions. `manage.py rebuild_knowledge_index` turns them into vectors (`Knowled
 
 See [making common changes](../guides/common-changes.md#add-a-property-field).
 
+## How it works inside
+
+| Page | Answers |
+| --- | --- |
+| [The registry in detail](catalog/registry-inside.md) | everything one field entry controls |
+| [Places and maps](catalog/places-and-maps.md) | tables, where the data comes from, map fetching |
+
 ## Tests
 
 ```bash
