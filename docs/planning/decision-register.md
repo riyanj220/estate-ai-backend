@@ -1,7 +1,7 @@
 # EstateAI Decision Register
 
 Status: consolidated, pre-validation. Last updated 2026-11-19 (revision 6 adds A12 database hosting; revision 5 (adds R17): adds B17-B25 from PRD validation; sole developer, no fixed deadline, professional AI-estimate presentation).
-Sources: approved FYP proposal, Actors & Functional Requirements, Domain Modeling & Database Architecture (all in `docs/references/`, unchanged), plus the team's confirmations in this planning session.
+Sources: approved FYP proposal, Actors & Functional Requirements, Domain Modeling & Database Architecture (the original project papers, not published), plus the team's confirmations in this planning session.
 
 **Precedence:** latest confirmed decisions > Functional Requirements / Domain doc > approved proposal text where they conflict on technology. The proposal remains the authority for the four committed features. The proposal's Gantt chart stack (Angular, AWS/Azure) is ignored.
 

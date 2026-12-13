@@ -48,5 +48,4 @@ Each module page is a short overview; its "How it works inside" section leads to
 | [Settings](reference/settings.md) · [Commands](reference/commands.md) | Every variable and command |
 | [Who may call what](reference/authorisation-matrix.md) | Every API route and its rule (generated) |
 
-`references/` holds the original final-year project proposal and design papers. `planning/` holds
-decisions taken while building.
+`planning/` holds decisions taken while building.

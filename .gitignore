@@ -44,3 +44,6 @@ exports/
 
 # The private database and photo bundle of the Docker package (docs/guides/docker.md)
 /snapshot/
+
+# The original project papers (personal details): kept on the owner's computer
+/docs/references/
