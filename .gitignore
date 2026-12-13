@@ -42,4 +42,4 @@ exports/
 .models/
 
 # The private database and photo bundle of the Docker package (docs/docker.md)
-snapshot/
+/snapshot/
