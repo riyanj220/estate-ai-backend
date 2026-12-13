@@ -1,4 +1,4 @@
-# The backend image of the Docker package (docs/docker.md). Build context: the repository root.
+# The backend image of the Docker package (docs/guides/docker.md). Build context: the repository root.
 FROM python:3.12-slim-trixie
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \

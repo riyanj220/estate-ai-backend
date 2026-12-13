@@ -1,7 +1,7 @@
 """Administrator suspension and reactivation (Story 2.21, FR-59).
 
 Only the account row changes: no Listing status moves and no session ends. Everything else
-follows from the derived state, which is read on every request (`docs/account-states.md`).
+follows from the derived state, which is read on every request (`docs/modules/identity.md`).
 """
 
 import uuid

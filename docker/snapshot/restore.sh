@@ -1,6 +1,6 @@
 #!/bin/bash
 # Local mode, run in the database image after the tables exist: load the private snapshot
-# (/snapshot, docs/docker.md) into an empty database, once.
+# (/snapshot, docs/guides/docker.md) into an empty database, once.
 set -euo pipefail
 media=/data/media
 mkdir -p "$media"

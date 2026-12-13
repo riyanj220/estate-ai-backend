@@ -6,13 +6,13 @@ from apps.presentation.api.authz_matrix import BEGIN, END, render_document, rout
 
 pytestmark = pytest.mark.guard
 
-DOC = Path(__file__).resolve().parents[2] / "docs" / "authorisation-matrix.md"
+DOC = Path(__file__).resolve().parents[2] / "docs" / "reference" / "authorisation-matrix.md"
 
 
 def test_committed_matrix_is_fresh():
     committed = DOC.read_text()
     assert render_document(committed, "config.urls") == committed, (
-        "docs/authorisation-matrix.md is stale. Regenerate it with: "
+        "docs/reference/authorisation-matrix.md is stale. Regenerate it with: "
         "uv run python scripts/authz_matrix.py"
     )
 

@@ -1,4 +1,5 @@
-"""Copy every stored file of the configured media store into a local folder (docs/docker.md)."""
+"""Copy every stored file of the configured media store into a local folder
+(docs/guides/docker.md)."""
 
 import time
 from pathlib import Path

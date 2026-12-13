@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copy the hosted database and photos (.env.hosted) into snapshot/, the private bundle the
-# Docker package's local mode loads. Read-only against the hosted services. docs/docker.md.
+# Docker package's local mode loads. Read-only against the hosted services. docs/guides/docker.md.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 image=pgvector/pgvector:0.8.7-pg18-trixie

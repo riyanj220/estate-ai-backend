@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run against the hosted services configured in .env.hosted (docs/real-services.md).
+# Run against the hosted services configured in .env.hosted (docs/guides/hosted.md).
 #   scripts/hosted.sh serve              start the backend on 127.0.0.1:8000 (one process)
 #   scripts/hosted.sh <command> [args]   any manage.py command
 set -euo pipefail

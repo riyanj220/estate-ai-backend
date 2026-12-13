@@ -3,7 +3,7 @@
 Events are frozen dataclasses defined in the emitting app's `events` module. `emit`
 schedules one `transaction.on_commit(robust=True)` callback per subscriber, so work
 rolled back never reaches a subscriber and no subscriber means nothing is scheduled.
-Subscribers register in `AppConfig.ready` (see `docs/events.md`); a convention test
+Subscribers register in `AppConfig.ready` (see `docs/architecture/layers.md`); a convention test
 limits `subscribe(` calls to `subscribers.py` and `apps.py` modules.
 
 Events are for derived, repairable consequences only. Consequences that must not be

@@ -2,7 +2,8 @@
 
 `parse(text)` is pure and raises `ImproperlyConfigured` with a one-line reason; the accessors read
 the cached registry loaded from `registry/fields.yaml` and return frozen values. A change to the
-file needs a version bump and a new lock (`scripts/registry_lock.py`); see `docs/registry.md`.
+file needs a version bump and a new lock (`scripts/registry_lock.py`); see
+`docs/modules/catalog.md`.
 """
 
 import datetime

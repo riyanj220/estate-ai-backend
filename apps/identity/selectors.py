@@ -121,7 +121,7 @@ def account_id_for_admin_lookup(actor: Actor, email: str) -> uuid.UUID:
 
 
 def admin_read_account(actor: Actor, reason: str, account_id: uuid.UUID) -> AdminAccountView:
-    """A reasoned private read (`docs/audit.md`) of one Individual or Agency account."""
+    """A reasoned private read (`docs/modules/kernel.md`) of one Individual or Agency account."""
     record_private_read(actor, reason, ("account", account_id))
     account = Account.objects.filter(
         id=account_id, account_type__in=(AccountType.INDIVIDUAL, AccountType.AGENCY)
@@ -303,7 +303,7 @@ def account_id_for_contact_read(actor: Actor, account_id) -> uuid.UUID:
 def admin_read_account_contact(
     actor: Actor, reason: str, account_id: uuid.UUID
 ) -> AdminAccountContact:
-    """A reasoned private read (`docs/audit.md`) of one account's contact details."""
+    """A reasoned private read (`docs/modules/kernel.md`) of one account's contact details."""
     record_private_read(actor, reason, ("account_contact", account_id))
     account = _owner_account(account_id)
     profile = _profile_of(account)
@@ -395,7 +395,8 @@ class MaskedContact:
 
 def masked_contacts(account_ids) -> dict[uuid.UUID, MaskedContact]:
     """The type and masked email of each of these accounts, by id; unknown ids are absent. The
-    full address never leaves identity here, so this is not a private read (`docs/audit.md`)."""
+    full address never leaves identity here, so this is not a private
+    read (`docs/modules/kernel.md`)."""
     rows = Account.objects.filter(id__in=account_ids).values_list("id", "account_type", "email")
     return {key: MaskedContact(kind, mask_email(email)) for key, kind, email in rows}
 

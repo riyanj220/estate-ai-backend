@@ -5,7 +5,7 @@ A feature registers each kind it raises from `AppConfig.ready` with a strict pay
 `notify` validates at once, then stores the row after the surrounding transaction commits, so
 rolled-back work never notifies and a storage failure never changes the caller's outcome
 (notifications are derived and repairable, AD-23). Reading is actor-first and always filtered
-by the actor's own account id. See `docs/notifications.md`.
+by the actor's own account id. See `docs/modules/kernel.md`.
 """
 
 import json
@@ -186,7 +186,7 @@ def _store(account_id: uuid.UUID, kind: str, payload: dict[str, Any]) -> None:
         )
     except Exception as exc:
         # Only the class and kind: the message and payload may carry private values. A spike of
-        # `notification_store_failed` means a grant or table problem (docs/notifications.md).
+        # `notification_store_failed` means a grant or table problem (docs/modules/kernel.md).
         logger.error(
             "notification_store_failed",
             extra={

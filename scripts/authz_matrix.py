@@ -1,4 +1,4 @@
-"""Regenerate the route table in docs/authorisation-matrix.md.
+"""Regenerate the route table in docs/reference/authorisation-matrix.md.
 
 Run: uv run python scripts/authz_matrix.py
 """
@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DOC = ROOT / "docs" / "authorisation-matrix.md"
+DOC = ROOT / "docs" / "reference" / "authorisation-matrix.md"
 
 
 def main() -> None:

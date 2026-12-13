@@ -1,4 +1,4 @@
-# The whole application on one computer, with its own database (local mode). docs/docker.md.
+# The whole application on one computer, with its own database (local mode). docs/guides/docker.md.
 #   docker compose -f compose.app.yml up -d --build
 name: estateai
 

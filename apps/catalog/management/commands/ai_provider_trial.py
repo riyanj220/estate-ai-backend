@@ -2,7 +2,7 @@
 
 It prints model names, latencies, success counts and error categories, never a key, a header or a
 provider body. It calls the adapter directly (no database), whatever `AI_PROVIDER` says, and is
-never run by tests. Results are recorded by hand in `docs/ai-providers.md`.
+never run by tests. Results are recorded by hand in `docs/reference/settings.md`.
 """
 
 import json

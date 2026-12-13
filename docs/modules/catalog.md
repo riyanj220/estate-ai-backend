@@ -55,7 +55,8 @@ a sentence without any model ("DHA" means every DHA phase).
 `maps/fetching.py` looks up each area's centre and nearby places on OpenStreetMap, once, and stores
 them in `AreaMap`. It happens when an area is added or a listing is published in an area with no map,
 beside the request, so nobody waits. A doubtful match is stored as "not found" and retried after a
-month. Refetch by hand with `manage.py refresh_area_maps`.
+month. Refetch by hand with `manage.py refresh_area_maps`. The map data is © OpenStreetMap
+contributors (ODbL) and the website says so wherever it shows it.
 
 ## Knowledge passages
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The scheduled jobs of hosted mode: duplicate and suspicious flags, then data retention.
 # Safe to repeat. Skips silently if a previous run is still going. Cron and systemd examples are
-# in docs/real-services.md; nothing installs them.
+# in docs/guides/hosted.md; nothing installs them.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 exec 9<"scripts/hosted_jobs.sh"

@@ -1,5 +1,5 @@
-"""The Docker package's local mode (docs/docker.md): the database, mail catcher and photos are
-containers and volumes on one computer, served to that computer only over plain http://localhost.
+"""The Docker package's local mode (docs/guides/docker.md): the database, mail catcher and photos
+are containers and volumes on one computer, served to that computer only over plain http://localhost.
 
 Not a deployment for the internet (`prod.py` is that). Debugging is off. Values come from the
 environment the compose file sets; no `.env` file is read here.

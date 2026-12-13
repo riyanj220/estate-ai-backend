@@ -236,7 +236,7 @@ class PropertyListing(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(default=timezone.now)
     # The FIRST publication, set once by `listings.publication` (the events keep the history):
-    # public search orders by it, which an index can serve (`docs/performance.md`).
+    # public search orders by it, which an index can serve (`docs/guides/testing.md`).
     first_published_at = models.DateTimeField(null=True)
     # Draft retention (Story 2.13), written only by the owning services and never with `revision`
     # or `updated_at`: when the owner last opened or previewed the Draft (at most hourly), and

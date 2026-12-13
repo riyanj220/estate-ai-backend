@@ -54,7 +54,18 @@ flowchart LR
     U[upload] --> I[images.py<br>check and re-encode] --> M[media.py<br>cap and record] --> S[storage<br>folder or S3]
 ```
 
-- An upload is decoded and encoded again, so metadata such as GPS position is gone.
+An upload is checked in this order, and refused with the code shown:
+
+| Check | Code |
+| --- | --- |
+| at most 5 MB (5,242,880 bytes), before anything is decoded | `too_large` |
+| really a JPEG, PNG or WebP (judged from the bytes; animations refused) | `unsupported_type` |
+| at most 10,000 px a side and 40 megapixels | `too_large_dimensions` |
+| at least 200 px a side | `too_small` |
+| not corrupt | `invalid_image` |
+
+- The picture is then turned upright, shrunk to at most 2,048 px and **encoded again**, so hidden
+  metadata such as GPS position is gone. A server too busy to do it within 20 seconds answers `busy`.
 - Each account has a storage allowance.
 - `storage/keys.py` is the one place that decides folder names:
   `users/<account>/listings/<listing>/<random>` and `users/<account>/profile/<random>`.

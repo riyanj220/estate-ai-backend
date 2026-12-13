@@ -17,7 +17,7 @@ to disk, so a recording stays in memory; every other route keeps Django's defaul
   `request.body_too_large` and zeroes the announced length, so nothing is parsed; the view answers
   `too_large`.
 
-A reverse proxy should cap the body as well (see `docs/media.md`).
+A reverse proxy should cap the body as well (see `docs/modules/kernel.md`).
 """
 
 import re

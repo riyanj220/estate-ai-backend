@@ -53,7 +53,7 @@ def _check_shape(base_revision, target) -> dict[str, str]:
 
 
 def _require_account(account, target: str) -> None:
-    """The account state decides what the owner may do (`docs/account-states.md`): Active and
+    """The account state decides what the owner may do (`docs/modules/identity.md`): Active and
     Email-unverified may archive, mark sold and mark rented; a Suspended owner may only archive
     (it withdraws a Listing, which is never refused to someone who can still see it); a
     Deactivated one has no session. Read from the capability matrix, never from a state list."""

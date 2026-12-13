@@ -3,7 +3,7 @@
     python manage.py train_valuation_model --model-version 2
 
 Needs no database. A version already in the repository is never overwritten: pick the next one,
-commit both files, then run `register_valuation_model`. See docs/valuation.md.
+commit both files, then run `register_valuation_model`. See docs/modules/valuation.md.
 """
 
 import json

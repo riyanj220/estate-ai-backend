@@ -3,7 +3,7 @@
 The owner-facing reads (`get_owned_listing`, `list_owned`) are owner-only: any other account, a
 Visitor and an administrator get `not_found`, so the existence of a Listing is never confirmed.
 Public reads start from `public_listings()` / `public_listing` / `listings.policy.can_view`, the
-only implementations of visibility (AD-5, `docs/visibility.md`).
+only implementations of visibility (AD-5, `docs/modules/listings.md`).
 """
 
 import base64
@@ -1450,8 +1450,8 @@ def draft_id_for_read(actor: Actor, listing_id) -> uuid.UUID:
 
 
 def admin_read_draft_listing(actor: Actor, reason: str, listing_id: uuid.UUID):
-    """A reasoned private read (`docs/audit.md`) of one Draft's content. Its images are listed
-    but not served to administrators, and the Private address is not read."""
+    """A reasoned private read (`docs/modules/kernel.md`) of one Draft's content. Its images are
+    listed but not served to administrators, and the Private address is not read."""
     record_private_read(actor, reason, ("listing_draft", listing_id))
     row = _admin_row_of(listing_id)
     if row.status != ListingStatus.DRAFT.value:
@@ -1475,7 +1475,8 @@ def listing_id_for_address_read(actor: Actor, listing_id) -> uuid.UUID:
 
 
 def admin_read_listing_address(actor: Actor, reason: str, listing_id: uuid.UUID) -> AdminAddress:
-    """A reasoned private read (`docs/audit.md`) of one Listing's Private address (Story 10.4).
+    """A reasoned private read (`docs/modules/kernel.md`) of one Listing's Private address
+    (Story 10.4).
     A Listing without one answers with empty values."""
     record_private_read(actor, reason, ("listing_address", listing_id))
     row = address_of(_admin_row_of(listing_id))

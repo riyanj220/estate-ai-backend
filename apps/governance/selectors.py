@@ -206,7 +206,7 @@ class ReportContent:
 
 
 def admin_read_conversation_report(actor: Actor, reason: str, report_id: uuid.UUID):
-    """A reasoned private read (`docs/audit.md`) of one Conversation Report's snapshot: the
+    """A reasoned private read (`docs/modules/kernel.md`) of one Conversation Report's snapshot: the
     reported Messages and the few before them, never the rest of the Conversation."""
     record_private_read(actor, reason, ("report_snapshot", report_id))
     row = Report.objects.filter(id=report_id, target_type="conversation").first()

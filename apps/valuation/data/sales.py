@@ -1,6 +1,6 @@
 """A synthetic history of Karachi property sales, 2018 to 2026, that the price trends are learnt
 from. Standard library only, reproducible from a seed; every number is invented for the project
-(`docs/valuation.md`), none is market data.
+(`docs/modules/valuation.md`), none is market data.
 
 Each sale is a property like those of `generator`, priced as today's model world would price it
 and then moved back in time by its locality's price level of that year. The levels differ per

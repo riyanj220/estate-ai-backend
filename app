@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One entry point for daily work. It uses the hosted services (.env.hosted, docs/real-services.md);
+# One entry point for daily work. It uses the hosted services (.env.hosted, docs/guides/hosted.md);
 # only `./app test` and `./app local ...` use the Docker database.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"

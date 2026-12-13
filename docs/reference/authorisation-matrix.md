@@ -181,7 +181,7 @@ whose permission is not explicit.
 | `/api/v1/session` | DELETE, POST | public | `apps.presentation.api.sessions.SessionView` |
 <!-- END GENERATED ROUTES -->
 
-Routes shown as `public` whose owner check lives in a selector: the Listing media endpoint (`image_for_serving`, which asks `listings.policy.can_view`: an image of a public Listing goes to anyone, any other only to its owner, see `docs/visibility.md`), the owner
+Routes shown as `public` whose owner check lives in a selector: the Listing media endpoint (`image_for_serving`, which asks `listings.policy.can_view`: an image of a public Listing goes to anyone, any other only to its owner, see `docs/modules/listings.md`), the owner
 file routes of Story 2.11 (`own_image_for_serving`: a Visitor, another account, the other type and an administrator get 404)
 and the public Agency logo (`logo_for_serving`: served only while the Agency account is Active, otherwise 404).
 
@@ -192,13 +192,13 @@ Visitor reads only what is stored; recomputing (`POST /api/v1/listings/{id}/esti
 
 Favourites (Story 3.7, `/api/v1/me/favourites*`) are the caller's own by construction: a Visitor gets 401, an administrator
 or Deactivated account 403, a Suspended account may view and remove but not save (403), and another account sees an empty
-list and gets `not_found` when removing a Listing it has not saved (`docs/listings.md`).
+list and gets `not_found` when removing a Listing it has not saved (`docs/modules/listings.md`).
 
 ## Extending the matrix in later phases
 
 - Each new route appears in the table above once it is added to a urlconf; pick its permission class deliberately.
 - Story 1.12 adds the capability matrix (`identity.can(actor, capability)`); route permissions stay coarse and each
   service checks its own capability.
-- `SessionAuthentication` (Story 1.17) sets `request.authenticated_identity` from a verified session cookie; anything else is a Visitor. `/api/v1/session` serves sign-in (public, CSRF) and sign-out (signed in, CSRF) on one route, so the table shows `public`; see `docs/sessions.md`.
+- `SessionAuthentication` (Story 1.17) sets `request.authenticated_identity` from a verified session cookie; anything else is a Visitor. `/api/v1/session` serves sign-in (public, CSRF) and sign-out (signed in, CSRF) on one route, so the table shows `public`; see `docs/modules/identity.md`.
 - For each new service or selector, add a test row per caller kind (Visitor, non-owner, owner, admin, system) that
   shows the refusal code, using `not_found` for any resource the caller may not know about.

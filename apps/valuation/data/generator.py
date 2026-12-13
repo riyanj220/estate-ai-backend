@@ -1,6 +1,6 @@
 """The synthetic Karachi sale dataset (FR-77): reproducible from a seed, standard library only.
 
-Every number here is an assumption invented for the project, documented in `docs/valuation.md`;
+Every number here is an assumption invented for the project (see `docs/modules/valuation.md`);
 none of it is market data. Rows are shaped like Listing fields (registry ids), so training builds
 features with the same code as inference."""
 

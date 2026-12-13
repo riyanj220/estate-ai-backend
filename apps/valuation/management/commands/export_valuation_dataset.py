@@ -3,7 +3,7 @@
     python manage.py export_valuation_dataset [--output exports/valuation_dataset.csv]
 
 Needs no database. The rows are regenerated from the fixed seed, so the file holds exactly what
-the model was trained on. Every value is synthetic (docs/valuation.md).
+the model was trained on. Every value is synthetic (docs/modules/valuation.md).
 """
 
 import csv

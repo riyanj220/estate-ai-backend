@@ -41,5 +41,5 @@ exports/
 # Downloaded embedding model files
 .models/
 
-# The private database and photo bundle of the Docker package (docs/docker.md)
+# The private database and photo bundle of the Docker package (docs/guides/docker.md)
 /snapshot/

@@ -4,7 +4,7 @@ Not a production deployment (`prod.py` is that): the server still listens on loo
 cookies work over plain http://localhost. All configuration comes from `.env.hosted` (ignored by
 git; copy `.env.hosted.example`), which is the whole of it: variables of the same names left in the
 shell, for example from the local `.env`, are discarded. `.env` is never read. See
-docs/real-services.md.
+docs/guides/hosted.md.
 """
 
 import os

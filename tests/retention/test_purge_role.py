@@ -32,7 +32,7 @@ def password():
         exists = role_exists(connection, settings.PURGE_DB_USER)
     if not (value and exists):
         assert not os.environ.get("CI"), "CI must provision the purge role"
-        pytest.skip("no purge role here: see docs/audit.md")
+        pytest.skip("no purge role here: see docs/modules/kernel.md")
     return value
 
 

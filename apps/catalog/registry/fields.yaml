@@ -1,6 +1,6 @@
 # The Field registry (AD-4). Every change needs a version bump and a new lock:
 #   uv run python scripts/registry_lock.py
-# Format and rules: docs/registry.md
+# Format and rules: docs/modules/catalog.md
 version: 12
 
 taxonomy:

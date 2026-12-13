@@ -1,5 +1,5 @@
 # The application on this computer against the hosted services of .env.hosted: the live database,
-# photo storage and mail. Nothing here migrates, seeds or runs jobs. docs/docker.md.
+# photo storage and mail. Nothing here migrates, seeds or runs jobs. docs/guides/docker.md.
 #   docker compose -f compose.hosted.yml up -d --build
 name: estateai-hosted
 

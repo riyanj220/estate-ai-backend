@@ -377,7 +377,7 @@ def test_every_reason_has_a_static_message_and_is_documented():
 
     from apps.kernel.errors import FIELD_MESSAGES, error_codes
 
-    docs = (Path(__file__).resolve().parents[2] / "docs" / "media.md").read_text()
+    docs = (Path(__file__).resolve().parents[2] / "docs" / "modules" / "kernel.md").read_text()
     for reason_code in images.REASONS:
         assert FIELD_MESSAGES[reason_code]
         assert f"`{reason_code}`" in docs
@@ -388,7 +388,7 @@ def test_every_reason_has_a_static_message_and_is_documented():
 def test_the_limits_in_the_docs_are_the_limits_in_the_code():
     from pathlib import Path
 
-    docs = (Path(__file__).resolve().parents[2] / "docs" / "media.md").read_text()
+    docs = (Path(__file__).resolve().parents[2] / "docs" / "modules" / "kernel.md").read_text()
     assert images.MAX_BYTES == 5_242_880 and "5,242,880" in docs
     assert (images.MAX_PIXELS, images.MAX_SIDE, images.MIN_SIDE) == (40_000_000, 10_000, 200)
     assert images.MAX_OUTPUT_SIDE == 2_048 and "2,048" in docs

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Real-stack smoke test: drive the main EstateAI flows over plain HTTP (cookie + CSRF).
 
-It creates accounts and Listings, so point it at a THROWAWAY database only (docs/testing.md).
+It creates accounts and Listings, so point it at a THROWAWAY database only (docs/guides/testing.md).
 The base URL must be loopback; mail is read from the local Mailpit. Standard library only.
 
     python3 scripts/smoke.py --base-url http://127.0.0.1:8100
