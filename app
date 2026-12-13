@@ -13,6 +13,7 @@ usage: ./app <command>
   update           after code changes arrive: install packages and migrate the database
   seed             add the sample data (needs SEED_ALLOWED=true in .env.hosted)
   seed fresh       delete the sample data and create it again (same requirement)
+  seed demo        add the accounts the sign-in page fills in (user1, user4) and their listings
   admin <email>    create an administrator (add "reset-password" to reset one)
   jobs             refresh listing flags and run data retention
   check            check database, storage and mail
@@ -34,7 +35,7 @@ serve_both() {
   fi
   trap 'trap - EXIT INT TERM; kill 0' EXIT INT TERM
   "$@" &
-  (cd "$frontend" && AI_FEATURES=1 exec npm run dev) &
+  (cd "$frontend" && AI_FEATURES=1 SAMPLE_SIGN_IN="${SAMPLE_SIGN_IN:-1}" exec npm run dev) &
   wait -n
 }
 
