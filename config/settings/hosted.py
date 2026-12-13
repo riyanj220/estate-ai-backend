@@ -78,6 +78,8 @@ DEBUG = False
 SECRET_KEY = require_secret("DJANGO_SECRET_KEY")
 # This laptop only: the cookies below are not Secure, so no other host may be served.
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+if os.environ.get("IN_DOCKER") == "1":  # the frontend container calls it by its service name
+    ALLOWED_HOSTS.append("backend")
 FRONTEND_BASE_URL = validate_base_url(
     "FRONTEND_BASE_URL",
     os.environ.get("FRONTEND_BASE_URL") or "http://localhost:3000",

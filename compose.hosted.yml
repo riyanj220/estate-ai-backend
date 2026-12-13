@@ -1,0 +1,36 @@
+# The application on this computer against the hosted services of .env.hosted: the live database,
+# photo storage and mail. Nothing here migrates, seeds or runs jobs. docs/docker.md.
+#   docker compose -f compose.hosted.yml up -d --build
+name: estateai-hosted
+
+services:
+  backend:
+    image: estateai-backend
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.hosted
+      IN_DOCKER: "1"
+    volumes:
+      - ./.env.hosted:/run/env.hosted:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=10)"]
+      interval: 10s
+      timeout: 12s
+      retries: 20
+
+  frontend:
+    image: estateai-frontend
+    build:
+      context: ${FRONTEND_DIR:-../estate-ai-frontend}
+    restart: unless-stopped
+    environment:
+      AI_FEATURES: "1"
+      SAMPLE_SIGN_IN: ${SAMPLE_SIGN_IN:-1}
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    depends_on:
+      backend: { condition: service_healthy }

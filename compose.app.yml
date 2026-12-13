@@ -1,0 +1,116 @@
+# The whole application on one computer, with its own database (local mode). docs/docker.md.
+#   docker compose -f compose.app.yml up -d --build
+name: estateai
+
+x-backend: &backend
+  image: estateai-backend
+  pull_policy: never
+  env_file: .env
+  environment: &backend-env
+    DJANGO_SETTINGS_MODULE: config.settings.docker
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    MEDIA_ROOT: /data/media
+    FRONTEND_BASE_URL: http://localhost:${APP_PORT:-3000}
+    AI_EMBEDDING_PROVIDER: local
+    SEED_ALLOWED: "true"
+  volumes:
+    - media:/data/media
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?put the .env file beside this one}
+      POSTGRES_DB: ${POSTGRES_DB:-estate_ai}
+      MIGRATOR_USER: ${MIGRATOR_USER:-migrator}
+      MIGRATOR_PASSWORD: ${MIGRATOR_PASSWORD:?put the .env file beside this one}
+      RUNTIME_USER: ${RUNTIME_USER:-runtime}
+      RUNTIME_PASSWORD: ${RUNTIME_PASSWORD:?put the .env file beside this one}
+      PURGE_USER: ${PURGE_USER:-purger}
+      PURGE_PASSWORD: ${PURGE_PASSWORD:-}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./docker/postgres/create_roles.sh:/docker-entrypoint-initdb.d/10-create-roles.sh:ro
+    healthcheck:
+      # over TCP: the server of the first-time setup answers only on its socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d ${POSTGRES_DB:-estate_ai}"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  mail:
+    image: axllent/mailpit:v1.27.7
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_MAIL_PORT:-8025}:8025"
+
+  # One-off steps, in order: tables, then the snapshot, then sample data if there was none.
+  migrate:
+    <<: *backend
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    pull_policy: build
+    command: ["python", "manage.py", "migrate", "--database=migrator"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  restore:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    entrypoint: ["bash", "/restore.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?put the .env file beside this one}
+      PGDATABASE: ${POSTGRES_DB:-estate_ai}
+    volumes:
+      - ./docker/snapshot/restore.sh:/restore.sh:ro
+      - ${SNAPSHOT_DIR:-./snapshot}:/snapshot:ro
+      - media:/data/media
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  first-run:
+    <<: *backend
+    command: ["/app/docker/backend/first_run.sh"]
+    depends_on:
+      restore: { condition: service_completed_successfully }
+
+  backend:
+    <<: *backend
+    restart: unless-stopped
+    depends_on:
+      first-run: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  jobs:
+    <<: *backend
+    restart: unless-stopped
+    command: ["/app/docker/backend/jobs.sh"]
+    depends_on:
+      backend: { condition: service_healthy }
+
+  frontend:
+    image: estateai-frontend
+    build:
+      context: ${FRONTEND_DIR:-../estate-ai-frontend}
+    restart: unless-stopped
+    environment:
+      AI_FEATURES: "1"
+      SAMPLE_SIGN_IN: ${SAMPLE_SIGN_IN:-1}
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    depends_on:
+      backend: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  media:

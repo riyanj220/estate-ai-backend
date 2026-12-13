@@ -2,6 +2,11 @@
 
 Django 5.2 (Python 3.12) served by a single Daphne process, with PostgreSQL 18 + pgvector.
 
+## Run it with Docker
+
+The whole application (both repositories) with one command, on Windows, macOS or Linux:
+[docs/docker.md](docs/docker.md). The rest of this file is for working on the backend.
+
 ## Prerequisites
 
 Docker (with Compose), Python 3.12 and [uv](https://docs.astral.sh/uv/).
