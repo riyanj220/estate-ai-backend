@@ -98,6 +98,27 @@ def test_a_tap_on_the_price_basis_is_saved_without_calling_the_model():
     assert "price_basis" not in body["next_step"]["fields_asked"]
 
 
+def test_rooms_and_the_area_unit_are_answered_by_a_tap_without_a_model_call():
+    from apps.listings import services as listings
+    from apps.listings.lifecycle import Origin
+    from tests.listings.support import user
+
+    account, draft, client, session_id = start()
+    actor = user(account)
+    listings.apply_updates(actor, draft.id, draft.revision, {"area_value": "240"}, Origin.MANUAL)
+    stub.requests.clear()
+    for field, tap in (("area_unit", "Square yards"), ("bedrooms", "3"), ("bathrooms", "2")):
+        step = client.get(f"/api/v1/assistant/sessions/{session_id}").json()["next_step"]
+        if step["fields_asked"] != [field]:  # the price is asked between them
+            assert say(client, session_id, "Skip for now").status_code == 200
+            step = client.get(f"/api/v1/assistant/sessions/{session_id}").json()["next_step"]
+        assert step["fields_asked"] == [field] and tap in step["choices"]
+        assert say(client, session_id, tap).json()["outcome"] == "success"
+    assert not llm_requests()
+    saved = listings.get_owned_listing(actor, draft.id).fields
+    assert (saved["area_unit"], saved["bedrooms"], saved["bathrooms"]) == ("sqyd", 3, 2)
+
+
 def test_the_questions_follow_the_language_the_seller_writes_in():
     _, _, client, session_id = start()
     stub.reply = json.dumps(

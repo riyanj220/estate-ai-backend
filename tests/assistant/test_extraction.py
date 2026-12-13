@@ -154,7 +154,7 @@ def test_planner_asks_required_first_then_offers_review():
     assert planner.next_step(draft).fields_asked == ("area_value", "area_unit")
     assert save(area_unit="sqyd").question == "How big is it? Just the number is fine."
     assert save(area_value="240").fields_asked == ("asking_price",)
-    assert save(asking_price="60000000").fields_asked == ("bedrooms", "bathrooms")
+    assert save(asking_price="60000000").fields_asked == ("bedrooms",)
     assert save(bedrooms=5, bathrooms=6).fields_asked == ("title",)
     step = save(title="Double storey house in DHA")
     assert (step.fields_asked, step.in_form) == (("price_basis",), False)  # a tap in the chat

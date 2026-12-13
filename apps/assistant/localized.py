@@ -17,10 +17,6 @@ _TEXT = {
         "Aap kitni qeemat maang rahe hain (rupees mein)?",
         "آپ کتنی قیمت مانگ رہے ہیں (روپوں میں)؟",
     ),
-    "How many bedrooms and bathrooms does it have?": (
-        "Kitne bedroom aur kitne bathroom hain?",
-        "کتنے بیڈروم اور کتنے باتھ روم ہیں؟",
-    ),
     "What title would you like for the listing (at least 10 characters)?": (
         "Listing ka title kya rakhna chahenge (kam az kam 10 harf)?",
         "لسٹنگ کا عنوان کیا رکھنا چاہیں گے (کم از کم 10 حروف)؟",
@@ -103,10 +99,11 @@ _TEXT = {
         "Misal: 1.5 crore, 85 lakh, ya kiraye ke liye 120000 mahana.",
         "مثال: 1.5 کروڑ، 85 لاکھ، یا کرائے کے لیے 120000 ماہانہ۔",
     ),
-    "For example: 3 bedrooms and 2 bathrooms, or teen bedroom do bathroom.": (
-        "Misal: teen bedroom aur do bathroom.",
-        "مثال: تین بیڈروم اور دو باتھ روم۔",
+    "Tap a number, or type it: teen bedroom do bathroom works too.": (
+        "Number chunein, ya likhein: teen bedroom do bathroom.",
+        "تعداد چنیں، یا لکھیں: تین بیڈروم دو باتھ روم۔",
     ),
+    "Tap a number, or type it.": ("Number chunein, ya likhein.", "تعداد چنیں، یا لکھیں۔"),
     "A short, clear line a buyer will notice. Tap the suggestion, or write your own.": (
         "Ek chhoti, saaf line jo khareedar ki nazar mein aaye. Tajweez chunein ya khud likhein.",
         "ایک مختصر واضح سطر۔ نیچے دی گئی تجویز چنیں یا خود لکھیں۔",

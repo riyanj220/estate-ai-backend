@@ -22,7 +22,8 @@ PHOTOS_QUESTION = "Now add some photos. Listings with photos get far more attent
 _GROUPS = (
     (("area_value", "area_unit"), "What is the area of the property, with its unit?"),
     (("asking_price",), "What price are you asking, in rupees?"),
-    (("bedrooms", "bathrooms"), "How many bedrooms and bathrooms does it have?"),
+    (("bedrooms",), "How many bedrooms does it have?"),
+    (("bathrooms",), "How many bathrooms does it have?"),
     (("title",), "What title would you like for the listing (at least 10 characters)?"),
 )
 # One required detail on its own (the rest of its group is filled), asked as a person would.
@@ -46,17 +47,30 @@ def single_question(field_id: str) -> str:
 _HINTS = {
     "area_value": "For example: 5 marla, 500 sq yd (gaz) or 1,200 sq ft. Roman Urdu is fine too.",
     "asking_price": "For example: 1.5 crore, 85 lakh, or 120000 a month for a rent.",
-    "bedrooms": "For example: 3 bedrooms and 2 bathrooms, or teen bedroom do bathroom.",
+    "bedrooms": "Tap a number, or type it: teen bedroom do bathroom works too.",
+    "bathrooms": "Tap a number, or type it.",
     "title": "A short, clear line a buyer will notice. Tap the suggestion, or write your own.",
 }
 
 
 # Required choices the form sets that the chat can take as a tap: label -> stored value. The
 # tap is applied by code (`choice_updates`), so it needs no model call and no registry change.
+_ROOMS = {str(n): n for n in range(1, 7)}
+_AREA_UNITS = {
+    "Marla": "marla",
+    "Square yards": "sqyd",
+    "Square feet": "sqft",
+    "Kanal": "kanal",
+    "Acre": "acre",
+}
 _RENT_PERIODS = {"Per day": "day", "Per week": "week", "Per month": "month", "Per year": "year"}
 
 
-def _tap_choices(field_id: str, purpose: str) -> dict[str, str]:
+def _tap_choices(field_id: str, purpose: str) -> dict[str, object]:
+    if field_id in ("bedrooms", "bathrooms"):
+        return _ROOMS
+    if field_id == "area_unit":
+        return _AREA_UNITS
     if field_id == "rental_period":
         return _RENT_PERIODS
     if field_id == "price_basis":
@@ -167,6 +181,10 @@ def next_step(listing: ListingView, skipped: tuple[str, ...] | list[str] = ()) -
                 question,
                 asked,
                 hint=_HINTS.get(asked[0], ""),
+                # one detail that has a few usual answers can be tapped
+                choices=tuple(_tap_choices(asked[0], listing.fields["purpose"]))
+                if len(asked) == 1
+                else (),
                 suggestion=suggestion,
                 done=done,
                 total=total,
