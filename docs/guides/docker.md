@@ -26,8 +26,7 @@ The result looks like this:
 ```
 some-folder/
   estate-ai-backend/     <- run the commands here
-    .env                 <- private files go here (step 2)
-    snapshot/
+    .env                 <- you create this (step 2)
     compose.app.yml
     compose.hosted.yml
   estate-ai-frontend/    <- built automatically; nothing to run here
@@ -35,28 +34,38 @@ some-folder/
 
 The commands are the same in PowerShell, Command Prompt and a Linux or macOS terminal.
 
-## 2. Add the private files
-
-These are never in the repository; the project owner sends them to you.
-
-| File, inside `estate-ai-backend` | Needed for |
-| --- | --- |
-| `.env` | local mode: passwords of your own database and the AI keys |
-| `snapshot/data.sql.gz`, `snapshot/media.tar.gz` | local mode: the ready-made data and photos |
-| `.env.hosted` | hosted mode only |
-
-Without the owner's files you can still run local mode. Create a `.env` with fresh passwords and
-then add your own free key to it (console.groq.com) with these lines, or the assistant and search
-answer with a recorded stand-in: `AI_LLM_PROVIDER=groq`, `AI_SPEECH_PROVIDER=groq`, `GROQ_API_KEY=your-key`.
-Create the file with:
+## 2. Create the settings file
 
 ```
 docker run --rm -v "${PWD}:/app" -w /app python:3.12-slim python scripts/bootstrap_env.py
 ```
 
-(In Command Prompt write `%cd%` instead of `${PWD}`. On Linux add `--user "$(id -u):$(id -g)"` after `--rm`,
-so that the file belongs to you.) Without a snapshot, sample data is created
-on the first start.
+This writes `.env` with fresh passwords for your own database. In Command Prompt write `%cd%`
+instead of `${PWD}`. On Linux add `--user "$(id -u):$(id -g)"` after `--rm`, so that the file
+belongs to you.
+
+**Nothing else is needed.** The first start creates the sample data: accounts, listings with photos,
+price estimates and the search index.
+
+For real AI answers, add a free key from console.groq.com to `.env`. Without it the assistant and
+search answer with a recorded stand-in.
+
+```
+AI_LLM_PROVIDER=groq
+AI_SPEECH_PROVIDER=groq
+GROQ_API_KEY=your-key
+```
+
+### Optional: files from the project owner
+
+These are private, never in the repository and not part of the Docker images. You only need them to
+see the owner's own data.
+
+| File, inside `estate-ai-backend` | What it does |
+| --- | --- |
+| `.env` | replaces the one above, with the owner's AI keys |
+| `snapshot/data.sql.gz`, `snapshot/media.tar.gz` | a copy of the owner's data and photos, loaded instead of the sample data on the first start |
+| `.env.hosted` | required for hosted mode only |
 
 ## 3. Start
 
@@ -92,7 +101,7 @@ Use the same `-f` file you started with (`compose.app.yml` shown).
 | Read the logs | `docker compose -f compose.app.yml logs -f backend frontend` |
 | Stop (data stays) | `docker compose -f compose.app.yml down` |
 | Update after `git pull` in both folders | `docker compose -f compose.app.yml up -d --build` |
-| Start again from the snapshot (**deletes your local data**) | `docker compose -f compose.app.yml down -v` and then start |
+| Start again with fresh data (**deletes your local data**) | `docker compose -f compose.app.yml down -v` and then start |
 
 Create an administrator (asks for a password):
 
@@ -100,7 +109,7 @@ Create an administrator (asks for a password):
 docker compose -f compose.app.yml run --rm backend python manage.py provision_admin create --email you@example.com
 ```
 
-The administrator screens are at <http://localhost:3000/admin/sign-in>. An administrator from the
+The administrator screens are at <http://localhost:3000/admin/sign-in>. An administrator from a
 snapshot cannot be used: its second sign-in step is not copied.
 
 ## Settings
