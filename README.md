@@ -29,6 +29,38 @@
 The backend of **EstateAI**, a property marketplace: an AI assistant that writes listings from a
 chat, search in your own words or voice, and price estimates. Django 5.2, Python 3.12, PostgreSQL.
 
+<p align="center">
+  <img src="docs/images/home.jpg" alt="The EstateAI home page">
+</p>
+
+## Screenshots
+
+Click a title to open it.
+
+<details>
+<summary><strong>AI listing assistant: a chat fills in the form</strong></summary>
+<br>
+<img src="docs/images/assistant.png" alt="The assistant saving a property's details from a message in Roman Urdu">
+</details>
+
+<details>
+<summary><strong>Search in your own words</strong></summary>
+<br>
+<img src="docs/images/search.png" alt="A sentence turned into filters, and the listing it found">
+</details>
+
+<details>
+<summary><strong>Price estimate and five-year forecast</strong></summary>
+<br>
+<img src="docs/images/estimate.png" alt="The estimated value, what moves it, and the price forecast">
+</details>
+
+<details>
+<summary><strong>Messaging between buyer and seller</strong></summary>
+<br>
+<img src="docs/images/messaging.png" alt="A conversation about a house">
+</details>
+
 ## Documentation
 
 **Start at [docs/README.md](docs/README.md).** It explains what the product does, how it is put
