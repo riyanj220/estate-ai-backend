@@ -6,6 +6,16 @@ The idea that shapes everything: **the model proposes, the application decides.*
 message and suggests values; ordinary code checks them, saves them through the same path as the
 form, and chooses what to ask next.
 
+## How it works inside
+
+| Page | Answers |
+| --- | --- |
+| [One message, step by step](assistant/turn.md) | what is sent to the model, how the answer is checked and saved |
+| [What it asks](assistant/questions.md) | the order of questions, choices, languages |
+| [Writing the description](assistant/description.md) | how invented claims are kept out |
+| [Knowledge base](assistant/knowledge-base.md) | what it contains, how passages are found |
+| [What is stored](assistant/storage.md) | tables, columns, retention |
+
 ## One turn
 
 ```mermaid
