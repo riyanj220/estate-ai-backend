@@ -57,6 +57,10 @@ uv run python manage.py events_schema --file events.schema.json
 
 The full table is generated: [authorisation matrix](../reference/authorisation-matrix.md).
 
+## How it works inside
+
+[One API request](presentation/request-inside.md): from cookie to JSON.
+
 ## Tests
 
 ```bash

@@ -25,6 +25,10 @@ sequenceDiagram
   way, by asking for everything after the last number it has.
 - Each message has a sequence number within its conversation; read marks use it.
 
+## How it works inside
+
+[Messages and live updates](messaging/inside.md): tables, numbering, the WebSocket.
+
 ## Rules
 
 | Rule | Detail |

@@ -61,6 +61,10 @@ flowchart LR
 Queues never show private text. To read a support conversation's details, a reported message or a
 private address, the administrator states a reason, which is written to the audit trail first.
 
+## How it works inside
+
+[Reports, moderation and closure](governance/inside.md): tables, snapshots, flag rules.
+
 ## Files and data
 
 `reports.py`, `moderation.py`, `flags.py`, `services.py` and `selectors.py` (verification),
