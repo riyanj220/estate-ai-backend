@@ -15,4 +15,4 @@ The choices that shape the code, and why.
 | Price estimates from **synthetic data** | no open Karachi sales data exists | illustrative figures only |
 | Photos served **through the backend** | visibility rules apply to files too | more backend traffic |
 
-Fuller records from the build are in `../planning/decision-register.md` and `_bmad-output/`.
+Fuller records from the build are in `../planning/decision-register.md`.

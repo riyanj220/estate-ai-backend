@@ -1,6 +1,6 @@
 # Story checklist (from the Epic 1 retrospective)
 
-Put these in every story spec's constraints and in its reviewers' briefs. Each item comes from a defect a reviewer found late in Epic 1 (sources in `_bmad-output/implementation-artifacts/epic-1-retro-2026-11-20.md`).
+Put these in every story spec's constraints and in its reviewers' briefs. Each item comes from a defect a reviewer found late in Epic 1.
 
 ## Account existence side channels (any route or flow that touches an email address or account)
 

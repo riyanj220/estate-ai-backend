@@ -31,9 +31,10 @@ media/
 # BMAD generated render output
 _bmad/render/
 
-# BMAD tooling (reinstallable; project documents live in _bmad-output and docs)
+# BMAD tooling (reinstallable) and the working documents it writes (kept on the owner's computer)
 .claude/skills/
 _bmad/
+_bmad-output/
 
 # local exports (regenerated on demand)
 exports/
