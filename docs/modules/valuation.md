@@ -42,12 +42,19 @@ background so nobody waits. An owner can also ask from the draft, or for details
 | Five-year forecast | the area's own learnt trend applied to the value, with a low and high | `forecasting.py`, `data/trends.py` |
 
 Drivers are the model's reaction, not market facts, and do not add up to a total. The forecast was
-back-tested on synthetic history (about 4% error one period ahead, against 6% for fixed rates).
+back-tested on synthetic history (about 4% error predicting three years ahead, against 6% for fixed rates).
+
+## How it works inside
+
+| Page | Answers |
+| --- | --- |
+| [Training data and model](valuation/data-and-model.md) | the price formula, the features, the model files |
+| [Estimates and forecast](valuation/estimates-and-forecast.md) | when computed, what is stored, how drivers and forecast work |
 
 ## Retraining
 
 ```bash
-uv run python manage.py train_valuation_model
+uv run python manage.py train_valuation_model --model-version 2
 uv run python manage.py register_valuation_model
 uv run python manage.py train_price_trends
 ```
