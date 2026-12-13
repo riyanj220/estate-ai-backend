@@ -81,6 +81,7 @@ from apps.presentation.api.agency_verification import (
     AgencyVerificationView,
     AgencyVerificationWithdrawView,
 )
+from apps.presentation.api.areas import AreaMapsView
 from apps.presentation.api.assistant import (
     AssistantDescriptionView,
     AssistantSessionsView,
@@ -627,6 +628,7 @@ urlpatterns = [
         ConversationReadView.as_view(),
         name="conversation-read",
     ),
+    path("api/v1/public/areas", AreaMapsView.as_view(), name="public-areas"),
     path("api/v1/public/filters", PublicFiltersView.as_view(), name="public-filters"),
     path("api/v1/public/search", PublicSearchView.as_view(), name="public-search"),
     path("api/v1/public/search/why", PublicSearchWhyView.as_view(), name="public-search-why"),

@@ -162,6 +162,7 @@ whose permission is not explicit.
 | `/api/v1/password-resets/confirm` | POST | public | `apps.presentation.api.passwords.PasswordResetConfirmView` |
 | `/api/v1/public/agencies/<str:agency_id>` | GET | public | `apps.presentation.api.public_listings.PublicAgencyView` |
 | `/api/v1/public/agencies/<str:agency_id>/listings` | GET | public | `apps.presentation.api.public_listings.PublicAgencyListingsView` |
+| `/api/v1/public/areas` | GET | public | `apps.presentation.api.areas.AreaMapsView` |
 | `/api/v1/public/filters` | GET | public | `apps.presentation.api.public_listings.PublicFiltersView` |
 | `/api/v1/public/listings` | GET | public | `apps.presentation.api.public_listings.PublicListingsView` |
 | `/api/v1/public/listings/<str:listing_id>` | GET | public | `apps.presentation.api.public_listings.PublicListingDetailView` |

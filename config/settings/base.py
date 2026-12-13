@@ -88,6 +88,9 @@ PURGE_ROLE_TABLES: list[str] = [
 # command refuses them whatever this says.
 SEED_ALLOWED = env_bool("SEED_ALLOWED", False)
 
+# Fetch a locality's map from OpenStreetMap when one is needed (`catalog.maps`).
+AREA_MAPS_FETCH = env_bool("AREA_MAPS_FETCH", True)
+
 
 def build_database(user: str, password: str) -> dict:
     return {

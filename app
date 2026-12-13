@@ -47,6 +47,7 @@ case "$command" in
     uv sync --frozen --extra local-ai
     (cd "$frontend" && npm install --no-audit --no-fund)
     scripts/hosted.sh migrate --database=migrator
+    scripts/hosted.sh refresh_area_maps
     scripts/hosted.sh explain_price_estimates
     ;;
   seed)

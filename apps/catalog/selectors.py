@@ -9,7 +9,7 @@ from django.db import transaction
 from django.db.models import Case, IntegerField, Value, When
 from django.db.models.functions import Lower
 
-from apps.catalog.models import AMENITY_KINDS, Amenity, City, KnowledgeChunk, Locality
+from apps.catalog.models import AMENITY_KINDS, Amenity, AreaMap, City, KnowledgeChunk, Locality
 from apps.kernel import memo
 from apps.kernel.actor import Actor, require_admin
 from apps.kernel.ai import gateway
@@ -126,6 +126,46 @@ def locality_names(locality_ids) -> dict[uuid.UUID, str]:
     """{id: name} of these localities, as `city_names`."""
     ids = {key for key in locality_ids if key is not None}
     return dict(Locality.objects.filter(id__in=ids).values_list("id", "name")) if ids else {}
+
+
+@dataclass(frozen=True)
+class AreaMapRef:
+    locality_id: uuid.UUID
+    name: str
+    lat: float
+    lon: float
+    places: tuple[dict, ...]
+
+
+AREA_MAPS_MAX = 50  # the most one read asks for
+
+
+def area_maps(locality_ids) -> tuple[AreaMapRef, ...]:
+    """The stored maps of these localities, active ones only, ordered by name. Unknown and
+    malformed ids, and localities with no believable map, are left out."""
+    keys = {key for key in (parse_uuid(value) for value in locality_ids) if key is not None}
+    if not keys:
+        return ()
+    rows = (
+        AreaMap.objects.filter(
+            locality_id__in=sorted(keys)[:AREA_MAPS_MAX],
+            status="ready",
+            locality__is_active=True,
+            locality__city__is_active=True,
+        )
+        .select_related("locality")
+        .order_by("locality__name", "locality_id")
+    )
+    return tuple(
+        AreaMapRef(
+            locality_id=row.locality_id,
+            name=row.locality.name,
+            lat=row.lat,
+            lon=row.lon,
+            places=tuple(row.places),
+        )
+        for row in rows
+    )
 
 
 @dataclass(frozen=True)

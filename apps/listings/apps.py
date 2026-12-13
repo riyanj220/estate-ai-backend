@@ -8,12 +8,13 @@ class ListingsConfig(AppConfig):
 
     def ready(self):
         from apps.catalog import registry
-        from apps.kernel import audit, notifications, retention
+        from apps.kernel import audit, events, notifications, retention
         from apps.kernel import erasure as erasers
         from apps.kernel.ai import known_values
         from apps.kernel.privacy.reads import register_private_target
-        from apps.listings import erasure, lifecycle, publication
+        from apps.listings import erasure, lifecycle, publication, subscribers
         from apps.listings import retention as draft_retention
+        from apps.listings.events import ListingPublished
         from apps.listings.models import QUOTA_ACCOUNT_TYPES
         from apps.listings.selectors import known_private_addresses
 
@@ -73,3 +74,7 @@ class ListingsConfig(AppConfig):
         retention.register("listings.draft_expiry", draft_retention.draft_expiry)
         retention.register("listings.view_buckets", draft_retention.view_buckets)
         retention.register("listings.publication_events", publication.purge_old_events)
+
+        published = (ListingPublished, subscribers.on_listing_published)
+        if not events.is_subscribed(*published):
+            events.subscribe(*published)

@@ -75,3 +75,6 @@ GEMINI_MODEL = "gemini-test-model"
 GEMINI_EMBEDDING_MODEL = "gemini-test-embedding"
 AI_DAILY_BUDGET = 1000
 AI_RESERVED_PERCENT = 50
+
+# tests never ask OpenStreetMap for anything
+AREA_MAPS_FETCH = False

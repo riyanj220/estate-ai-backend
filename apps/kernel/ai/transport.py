@@ -64,9 +64,10 @@ def request_json(
     *,
     timeout: float,
     upload: tuple[dict[str, str], tuple[str, str, str, bytes]] | None = None,
+    expect: type = dict,
 ) -> dict:
     """POST `body` as JSON (or `upload`, text fields and one file, as multipart), or GET when
-    both are None, and return the JSON object answered."""
+    both are None, and return the JSON object (or the `expect` type) answered."""
     parts = urlsplit(check_url(url))
     path = parts.path + (f"?{parts.query}" if parts.query else "")
     content_type = "application/json"
@@ -103,6 +104,6 @@ def request_json(
         data = json.loads(raw) if len(raw) <= MAX_RESPONSE_BYTES else None
     except ValueError:
         data = None
-    if not isinstance(data, dict):
+    if not isinstance(data, expect):
         raise ProviderError("invalid_response", status)
     return data

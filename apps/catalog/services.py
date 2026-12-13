@@ -3,11 +3,13 @@
 import re
 import time
 import unicodedata
+from functools import partial
 
 from django.db import IntegrityError, transaction
 from django.db.models.functions import Lower
 
 from apps.catalog import knowledge
+from apps.catalog.maps import fetching as area_maps
 from apps.catalog.models import (
     AMENITY_KINDS,
     LOCALITY_KINDS,
@@ -100,6 +102,7 @@ def create_locality(actor: Actor, city_id, name: str, kind: str) -> LocalityRef:
         except IntegrityError:  # lost a race to the unique constraint
             raise DomainError("validation_error") from None
         audit.record(actor, "locality.created", "locality", row.id)
+        transaction.on_commit(partial(area_maps.request_map, row.id), robust=True)
     return LocalityRef(id=row.id, name=row.name, kind=row.kind, city_id=row.city_id)
 
 
@@ -223,6 +226,7 @@ def update_locality(actor: Actor, locality_id, name=None, is_active=None) -> Non
             .exclude(id=row.id)
             .annotate(lowered=Lower("name"))
         )
+        renamed = name is not None and name != row.name
         _apply_changes(
             actor,
             row,
@@ -232,6 +236,9 @@ def update_locality(actor: Actor, locality_id, name=None, is_active=None) -> Non
             is_active,
             lambda new: others.filter(lowered=new.lower()).exists(),
         )
+        if renamed:  # the stored map belongs to the old name
+            area_maps.forget_map(row.id)
+            transaction.on_commit(partial(area_maps.request_map, row.id), robust=True)
 
 
 def update_amenity(actor: Actor, code: str, label=None, is_active=None) -> None:

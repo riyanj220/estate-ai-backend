@@ -110,3 +110,28 @@ class KnowledgeChunk(models.Model):
     text = models.TextField()
     embedding = ArrayField(models.FloatField())
     embedding_model = models.CharField(max_length=100)
+
+
+AREA_MAP_STATUSES = ("ready", "not_found")
+
+
+class AreaMap(models.Model):
+    """Where a locality is and what is around it, from OpenStreetMap (ODbL). Derived data, written
+    only by `catalog.maps`; a locality with no row, or `not_found`, shows no map."""
+
+    locality = models.OneToOneField(
+        Locality, primary_key=True, on_delete=models.CASCADE, related_name="area_map"
+    )
+    status = models.CharField(max_length=16)
+    lat = models.FloatField(null=True)
+    lon = models.FloatField(null=True)
+    places = models.JSONField(default=list)  # [{kind, name, metres, lat, lon}]
+    fetched_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=list(AREA_MAP_STATUSES)),
+                name="catalog_area_map_status_valid",
+            ),
+        ]
