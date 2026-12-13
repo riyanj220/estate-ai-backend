@@ -24,6 +24,8 @@ erDiagram
     LOCALITY ||--o| AREA_MAP : "mapped by"
 ```
 
+For every table and file, see [where data lives](where-data-lives.md).
+
 ## A listing is several tables
 
 `PropertyListing` holds status, title, description and revision. Details live in side tables created

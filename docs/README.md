@@ -15,11 +15,14 @@ This repository is the **backend** (Django). The website is in the
 | Run it | [Running the project](getting-started/running.md) |
 | Find your way around the code | [Tour of the code](getting-started/project-tour.md) |
 | Understand how it fits together | [The big picture](architecture/overview.md) |
+| Know where something is stored | [Where data lives](architecture/where-data-lives.md) |
 | Understand one part | the module pages below |
 
 A good first hour: the overview, the big picture, then the [listings](modules/listings.md) page.
 
 ## Modules
+
+Each module page is a short overview; its "How it works inside" section leads to the details.
 
 | Module | In one line |
 | --- | --- |
