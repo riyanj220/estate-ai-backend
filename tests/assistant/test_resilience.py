@@ -76,7 +76,7 @@ def test_resume_restores_history_and_the_draft_state():
         "bedrooms": ("5", False),
         "bathrooms": ("3", True),
     }.items()
-    assert body["next_step"]["fields_asked"] == ["area_value", "area_unit"]
+    assert body["next_step"]["fields_asked"] == ["locality"]
 
 
 def test_a_repeat_is_processed_once_and_returns_the_original_result():

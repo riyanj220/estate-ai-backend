@@ -8,7 +8,7 @@ and the Listing changes only through `listings.services.apply_updates` (`extract
 
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
@@ -27,7 +27,7 @@ from apps.assistant.selectors import (
     session_view,
     turn_view,
 )
-from apps.catalog import extraction, registry
+from apps.catalog import extraction, places, registry
 from apps.catalog import selectors as catalog
 from apps.kernel import memo, ratelimit
 from apps.kernel.actor import Actor
@@ -334,7 +334,11 @@ def _enriching(session, listing) -> bool:
 
 
 def _applied(name: str, value):
-    """A saved value as the turn reports it (the amenities by their labels)."""
+    """A saved value as the turn reports it (the amenities and places by their names)."""
+    if name in ("city", "locality"):
+        names = catalog.city_names if name == "city" else catalog.locality_names
+        key = catalog.parse_uuid(value)
+        return names([key]).get(key, "")
     if name != enrich.AMENITIES:
         return value
     return amenities_text(value)
@@ -348,7 +352,7 @@ def _tap(actor, session, listing, turn, pending, text: str) -> TurnResult | None
     step = planner.next_step(listing, tuple(session.skipped))
     updates = planner.choice_updates(listing, step, text)
     if updates is None:
-        return None
+        return _which_area(session, listing, turn, pending, step, text)
     try:
         view = listings.apply_updates(actor, listing.id, listing.revision, updates, Origin.AI)
     except (listings.StaleRevision, listings.FieldsInvalid):
@@ -366,6 +370,27 @@ def _tap(actor, session, listing, turn, pending, text: str) -> TurnResult | None
     turn.reply_text, turn.sources, turn.result = reply, [], result
     after = localized.step(planner.next_step(view, tuple(session.skipped)), spoken)
     return TurnResult("success", "", turn_view(turn), after, facts_of(view))
+
+
+def _which_area(session, listing, turn, pending, step, text: str) -> TurnResult | None:
+    """A short name several areas share ("DHA"), typed when the area was asked: offer them to
+    tap. None for anything else."""
+    if step is None or step.fields_asked != ("locality",) or len(text.split()) > 3:
+        return None
+    names = sorted(ref.name for ref in places.localities_called(text))
+    if not 2 <= len(names) <= 12:
+        return None
+    spoken = _language_of(session)
+    reply = localized.WHICH_AREA[spoken]
+    result = {
+        "applied": [], "rejected": [], "conflicts": [], "notices": [], "message": "",
+        "language": spoken,
+    }  # fmt: skip
+    if not pending.update(reply_text=reply, sources=[], result=result):
+        raise DomainError("not_found")
+    turn.reply_text, turn.sources, turn.result = reply, [], result
+    offered = replace(localized.step(step, spoken), choices=tuple(names))
+    return TurnResult("success", "", turn_view(turn), offered, facts_of(listing))
 
 
 def _skip(session, listing, turn, pending, finish: bool = False) -> TurnResult:

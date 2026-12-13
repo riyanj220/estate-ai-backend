@@ -38,6 +38,7 @@ def test_english_gets_english_questions_whatever_the_model_claims():
     stub.reply = answer("A flat in Naya Nazimabad, lovely. Can you tell me its area?")
     body = say(client, session_id, "i have an apartment in naya nazimabad to sell").json()
     assert body["turn"]["reply"] == "A flat in Naya Nazimabad, lovely."  # asked once, by us
+    # the area was named, so what is asked next is the size
     assert body["next_step"]["question"] == "What is the area of the property, with its unit?"
     assert llm_requests()[-1].texts[0].endswith("Write `reply` and `clarify` in English.")
 
@@ -47,7 +48,7 @@ def test_the_language_asked_for_is_kept_through_a_short_answer():
     stub.reply = answer("Theek hai.")
     say(client, session_id, "ask me in roman urdu")
     body = say(client, session_id, "5 marla").json()
-    assert body["next_step"]["question"].startswith("Property ka area")
+    assert body["next_step"]["question"].startswith("Yeh kis area ya society")
 
 
 def test_a_clarification_that_names_our_fields_is_not_shown():

@@ -91,6 +91,14 @@ _TEXT = {
     ),
     "Which city is it in?": ("Yeh kis shehar mein hai?", "یہ کس شہر میں ہے؟"),
     # hints
+    "Tap one or type the name. Buyers see the area, never your address.": (
+        "Ek chunein ya naam likhein. Khareedar ko sirf area dikhta hai, aap ka pata nahi.",
+        "ایک چنیں یا نام لکھیں۔ خریدار کو صرف علاقہ دکھتا ہے، آپ کا پتہ نہیں۔",
+    ),
+    "A short, clear line a buyer will notice. Write your own.": (
+        "Ek chhoti, saaf line jo khareedar ki nazar mein aaye. Khud likhein.",
+        "ایک مختصر واضح سطر خود لکھیں۔",
+    ),
     "For example: 5 marla, 500 sq yd (gaz) or 1,200 sq ft. Roman Urdu is fine too.": (
         "Misal: 5 marla, 500 gaz ya 1,200 sq ft.",
         "مثال: 5 مرلہ، 500 گز یا 1,200 مربع فٹ۔",
@@ -136,6 +144,11 @@ FINISHED = {
     "en": ("Lovely, that is plenty of detail. Thank you!",),
     "roman_urdu": ("Bahut khoob, itni tafseel kaafi hai. Shukriya!",),
     "urdu": ("بہت خوب، اتنی تفصیل کافی ہے۔ شکریہ!",),
+}
+WHICH_AREA = {
+    "en": "Which one is it? Please tap it.",
+    "roman_urdu": "In mein se kaunsa hai? Chun lein.",
+    "urdu": "ان میں سے کون سا ہے؟ چن لیں۔",
 }
 SAVED = {
     "en": ("Thank you, noted!", "Lovely, that is saved.", "Perfect, got it."),

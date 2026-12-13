@@ -8,7 +8,7 @@ photos, and only then the review.
 
 from dataclasses import dataclass
 
-from apps.assistant import enrich
+from apps.assistant import enrich, places
 from apps.catalog import registry
 from apps.catalog import selectors as catalog
 from apps.listings.completeness import SENSITIVE_FIELDS
@@ -20,6 +20,8 @@ PHOTOS = "photos"
 PHOTOS_QUESTION = "Now add some photos. Listings with photos get far more attention from buyers."
 # Asked together, in this order; a required field not listed follows in registry order.
 _GROUPS = (
+    # first: where it is matters most to a buyer, and the suggested title needs it
+    (("locality",), "Which area or society is it in?"),
     (("area_value", "area_unit"), "What is the area of the property, with its unit?"),
     (("asking_price",), "What price are you asking, in rupees?"),
     (("bedrooms",), "How many bedrooms does it have?"),
@@ -45,11 +47,12 @@ def single_question(field_id: str) -> str:
 
 # How to answer, by the first field asked; plain examples the Seller can copy the shape of.
 _HINTS = {
+    "locality": "Tap one or type the name. Buyers see the area, never your address.",
     "area_value": "For example: 5 marla, 500 sq yd (gaz) or 1,200 sq ft. Roman Urdu is fine too.",
     "asking_price": "For example: 1.5 crore, 85 lakh, or 120000 a month for a rent.",
     "bedrooms": "Tap a number, or type it: teen bedroom do bathroom works too.",
     "bathrooms": "Tap a number, or type it.",
-    "title": "A short, clear line a buyer will notice. Tap the suggestion, or write your own.",
+    "title": "A short, clear line a buyer will notice. Write your own.",
 }
 
 
@@ -64,6 +67,35 @@ _AREA_UNITS = {
     "Acre": "acre",
 }
 _RENT_PERIODS = {"Per day": "day", "Per week": "week", "Per month": "month", "Per year": "year"}
+
+
+_TITLE_WITH_SUGGESTION = (
+    "A short, clear line a buyer will notice. Tap the suggestion, or write your own."
+)
+# the areas most listings are in; any other is typed
+_POPULAR_AREAS = (
+    "DHA Phase 6",
+    "Clifton",
+    "Gulshan-e-Iqbal",
+    "Gulistan-e-Jauhar",
+    "North Nazimabad",
+    "PECHS",
+    "Bahadurabad",
+    "Bahria Town Karachi",
+)
+
+
+def _popular_areas() -> tuple[str, ...]:
+    known = {ref.name for ref in catalog.active_localities()}
+    return tuple(name for name in _POPULAR_AREAS if name in known)
+
+
+def _locality_updates(text: str) -> dict | None:
+    """The city and locality when `text` is nothing but the name of one area or society."""
+    found = places.find_locality(text, [])
+    if found is None or not places.same_name(text, found.name):
+        return None
+    return {"city": str(found.city_id), "locality": str(found.id)}
 
 
 def _tap_choices(field_id: str, purpose: str) -> dict[str, object]:
@@ -169,6 +201,8 @@ def next_step(listing: ListingView, skipped: tuple[str, ...] | list[str] = ()) -
         return None
     done, total = _progress(listing)
     held = set(skipped)
+    if "locality" in held:
+        held.add("city")  # the two are one choice
     missing = {spec.id: spec for spec in _missing(listing, "required_for_publication")}
     for names, question in _GROUPS:
         asked = tuple(name for name in names if name in missing and name not in held)
@@ -176,15 +210,17 @@ def next_step(listing: ListingView, skipped: tuple[str, ...] | list[str] = ()) -
             if len([n for n in names if n in missing]) < len(names):
                 question = single_question(asked[0])
             suggestion = suggested_title(listing) if "title" in asked else ""
+            choices = ()
+            if asked == ("locality",):
+                choices = _popular_areas()
+            elif len(asked) == 1:  # one detail that has a few usual answers can be tapped
+                choices = tuple(_tap_choices(asked[0], listing.fields["purpose"]))
             return NextStep(
                 "required",
                 question,
                 asked,
-                hint=_HINTS.get(asked[0], ""),
-                # one detail that has a few usual answers can be tapped
-                choices=tuple(_tap_choices(asked[0], listing.fields["purpose"]))
-                if len(asked) == 1
-                else (),
+                hint=_TITLE_WITH_SUGGESTION if suggestion else _HINTS.get(asked[0], ""),
+                choices=choices,
                 suggestion=suggestion,
                 done=done,
                 total=total,
@@ -259,6 +295,8 @@ def choice_updates(listing: ListingView, step: NextStep | None, text: str) -> di
     field_id = step.fields_asked[0]
     if step.kind == "enrich":
         return enrich.updates(listing, field_id, text)
+    if field_id == "locality":
+        return _locality_updates(text)
     taps = _tap_choices(field_id, listing.fields["purpose"])
     wanted = " ".join(text.split()).casefold()
     value = next((v for label_, v in taps.items() if label_.casefold() == wanted), None)

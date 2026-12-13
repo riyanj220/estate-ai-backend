@@ -22,8 +22,9 @@ def test_the_first_step_shows_progress_a_hint_and_can_be_skipped():
     _, _, client, session_id = start()
     step = client.get(f"/api/v1/assistant/sessions/{session_id}").json()["next_step"]
     assert step["total"] > 0 and step["done"] == 0
-    assert "marla" in step["hint"] and step["skippable"] is True
-    assert step["suggestion"] == "" and step["choices"] == []
+    assert step["fields_asked"] == ["locality"] and step["skippable"] is True
+    assert "address" in step["hint"] and {"Clifton", "DHA Phase 6"} <= set(step["choices"])
+    assert step["suggestion"] == ""
 
 
 def test_skip_for_now_is_answered_without_the_model_and_never_asked_again():
@@ -44,7 +45,7 @@ def test_skip_for_now_is_answered_without_the_model_and_never_asked_again():
 
 def test_skipping_everything_leaves_a_pointer_to_the_form_and_not_a_loop():
     _, _, client, session_id = start()
-    for _ in range(12):
+    for _ in range(40):  # the optional ones come before the reminder
         step = client.get(f"/api/v1/assistant/sessions/{session_id}").json()["next_step"]
         if step["in_form"]:
             break
@@ -84,7 +85,7 @@ def test_a_tap_on_the_price_basis_is_saved_without_calling_the_model():
     actor = user(account)
     view = listings.apply_updates(
         actor, draft.id, 1,
-        {"area_unit": "sqyd", "area_value": "240", "asking_price": "60000000",
+        {**_clifton(), "area_unit": "sqyd", "area_value": "240", "asking_price": "60000000",
          "bedrooms": 5, "bathrooms": 6, "title": "Double storey house in DHA"},
     )  # fmt: skip
     step = client.get(f"/api/v1/assistant/sessions/{session_id}").json()["next_step"]
@@ -119,6 +120,23 @@ def test_rooms_and_the_area_unit_are_answered_by_a_tap_without_a_model_call():
     assert (saved["area_unit"], saved["bedrooms"], saved["bathrooms"]) == ("sqyd", 3, 2)
 
 
+def test_where_it_is_comes_first_and_a_tap_saves_it_without_a_model_call():
+    from apps.listings import services as listings
+    from tests.listings.support import user
+
+    account, draft, client, session_id = start()
+    stub.requests.clear()
+    offered = say(client, session_id, "dha").json()  # several areas are called that
+    assert offered["turn"]["reply"].startswith("Which one is it?")
+    assert {"DHA Phase 2", "DHA Phase 6"} <= set(offered["next_step"]["choices"])
+    body = say(client, session_id, "DHA Phase 6").json()
+    assert body["outcome"] == "success" and not llm_requests()
+    assert {"field": "locality", "value": "DHA Phase 6"} in body["turn"]["applied"]
+    saved = listings.get_owned_listing(user(account), draft.id).fields
+    assert saved["city"] == _clifton()["city"] and saved["locality"]
+    assert body["next_step"]["fields_asked"] == ["area_value", "area_unit"]
+
+
 def test_the_questions_follow_the_language_the_seller_writes_in():
     _, _, client, session_id = start()
     stub.reply = json.dumps(
@@ -127,11 +145,11 @@ def test_the_questions_follow_the_language_the_seller_writes_in():
     )  # fmt: skip
     body = say(client, session_id, "mere pas ghar hai").json()
     assert body["outcome"] == "success"
-    assert body["next_step"]["question"].startswith("Property ka area kitna hai")
-    assert body["next_step"]["hint"].startswith("Misal:")
+    assert body["next_step"]["question"].startswith("Yeh kis area ya society")
+    assert body["next_step"]["hint"].startswith("Ek chunein")
     # a read of the session keeps speaking it, and a skip is answered in it without a model
     read = client.get(f"/api/v1/assistant/sessions/{session_id}").json()["next_step"]
-    assert read["question"].startswith("Property ka area kitna hai")
+    assert read["question"].startswith("Yeh kis area ya society")
     stub.requests.clear()
     skipped = say(client, session_id, "skip").json()
     assert not llm_requests()
@@ -150,6 +168,14 @@ def test_every_fixed_question_and_hint_has_a_translation():
     }
     missing = {text for text in asked if text and text not in localized._TEXT}
     assert not missing, missing
+
+
+def _clifton() -> dict:
+    """The city and locality fields of a Draft in Clifton."""
+    from apps.catalog import selectors as catalog
+
+    found = next(ref for ref in catalog.active_localities() if ref.name == "Clifton")
+    return {"city": str(found.city_id), "locality": str(found.id)}
 
 
 def _complete_house():
