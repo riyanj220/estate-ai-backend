@@ -40,7 +40,8 @@ then add your own free `GROQ_API_KEY` (console.groq.com) or `GEMINI_API_KEY` to 
 docker run --rm -v "${PWD}:/app" -w /app python:3.12-slim python scripts/bootstrap_env.py
 ```
 
-(In Command Prompt write `%cd%` instead of `${PWD}`.) Without a snapshot, sample data is created
+(In Command Prompt write `%cd%` instead of `${PWD}`. On Linux add `--user "$(id -u):$(id -g)"` after `--rm`,
+so that the file belongs to you.) Without a snapshot, sample data is created
 on the first start.
 
 ## 3. Start
