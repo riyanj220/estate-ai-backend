@@ -5,9 +5,7 @@
 <h1 align="center">EstateAI Backend</h1>
 
 <p align="center">
-  <a href="#documentation">Documentation</a> &bull;
-  <a href="https://github.com/riyanj220/estate-ai-backend/issues/new?labels=bug">Report Bug</a> &bull;
-  <a href="https://github.com/riyanj220/estate-ai-backend/issues/new?labels=enhancement">Request Feature</a>
+  <a href="docs/">Documentation</a>
 </p>
 
 <p align="center">
@@ -15,13 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="#short-version"><img src="https://img.shields.io/badge/RUN_IT-00a2ed?style=for-the-badge" alt="Run it"></a>
-  &nbsp;
-  <a href="#documentation"><img src="https://img.shields.io/badge/DOCUMENTATION-f77f00?style=for-the-badge" alt="Documentation"></a>
-  &nbsp;
-  <a href="https://github.com/riyanj220/estate-ai-frontend"><img src="https://img.shields.io/badge/WEBSITE_REPO-00a2ed?style=for-the-badge" alt="Website repository"></a>
+  <a href="https://github.com/riyanj220/estate-ai-frontend"><img src="https://img.shields.io/badge/FRONTEND_REPO-00a2ed?style=for-the-badge" alt="Frontend repository"></a>
   &nbsp;
   <a href="https://www.djangoproject.com/"><img src="https://img.shields.io/badge/POWERED_BY-DJANGO-black?style=for-the-badge&logo=django&logoColor=white" alt="Powered by Django"></a>
+  &nbsp;
+  <a href="https://groq.com/"><img src="https://img.shields.io/badge/POWERED_BY-GROQ_%2F_GEMINI-black?style=for-the-badge" alt="Powered by Groq and Gemini"></a>
 </p>
 
 ---
@@ -73,22 +69,50 @@ together and what each module is for.
 | [Tour of the code](docs/getting-started/project-tour.md) | where things are |
 | [Testing](docs/guides/testing.md) | what to run |
 
-## Short version
+## Run it with Docker
+
+The whole application on your own computer, on Windows, macOS or Linux. You only need
+[Docker](https://www.docker.com/products/docker-desktop/) and Git.
+
+**1. Get both repositories, side by side**
 
 ```bash
-python3 scripts/bootstrap_env.py
+git clone https://github.com/riyanj220/estate-ai-backend.git
 ```
 ```bash
-uv sync --frozen --extra local-ai
+git clone https://github.com/riyanj220/estate-ai-frontend.git
 ```
 ```bash
-docker compose up -d --wait
-```
-```bash
-uv run python manage.py migrate --database=migrator
-```
-```bash
-./app local
+cd estate-ai-backend
 ```
 
-Never commit `.env` or `.env.hosted`.
+**2. Create the `.env` file** (skip this if you were given one)
+
+```bash
+docker run --rm -v "${PWD}:/app" -w /app python:3.12-slim python scripts/bootstrap_env.py
+```
+
+For real AI answers, add a free key from [console.groq.com](https://console.groq.com) to `.env`:
+
+```
+AI_LLM_PROVIDER=groq
+AI_SPEECH_PROVIDER=groq
+GROQ_API_KEY=your-key
+```
+
+**3. Start**
+
+```bash
+docker compose -f compose.app.yml up -d --build
+```
+
+The first start takes several minutes. Then open <http://localhost:3000>.
+
+**Stop** (your data stays)
+
+```bash
+docker compose -f compose.app.yml down
+```
+
+Logs, updates, settings and the hosted mode are in the [Docker guide](docs/guides/docker.md). Never
+commit `.env` or `.env.hosted`.

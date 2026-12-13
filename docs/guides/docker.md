@@ -46,7 +46,9 @@ These are never in the repository; the project owner sends them to you.
 | `.env.hosted` | hosted mode only |
 
 Without the owner's files you can still run local mode. Create a `.env` with fresh passwords and
-then add your own free `GROQ_API_KEY` (console.groq.com) or `GEMINI_API_KEY` to it:
+then add your own free key to it (console.groq.com) with these lines, or the assistant and search
+answer with a recorded stand-in: `AI_LLM_PROVIDER=groq`, `AI_SPEECH_PROVIDER=groq`, `GROQ_API_KEY=your-key`.
+Create the file with:
 
 ```
 docker run --rm -v "${PWD}:/app" -w /app python:3.12-slim python scripts/bootstrap_env.py
