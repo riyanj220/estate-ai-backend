@@ -105,6 +105,14 @@ Announces published, deleted, status changed and price-relevant details changed.
   restricts or removes. Tests in `tests/architecture` enforce it.
 - The private address never appears in a public view.
 
+## How it works inside
+
+| Page | Answers |
+| --- | --- |
+| [Where a listing is stored](listings/storage.md) | tables, revisions, who wrote each value |
+| [Publishing](listings/publishing.md) | checks, allowance, correction, status moves |
+| [Photos and clean-up](listings/photos-and-cleanup.md) | upload, serving, views, idle drafts |
+
 ## Tests
 
 ```bash
