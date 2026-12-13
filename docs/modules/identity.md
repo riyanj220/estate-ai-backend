@@ -53,6 +53,10 @@ Created, disabled and recovered **only** from the command line
 (`manage.py provision_admin`, or `./app admin <email>`). They sign in at a separate route and may
 turn on a second factor (authenticator app codes, `totp.py`); its secret is stored encrypted.
 
+## How it works inside
+
+[Accounts, sessions and tokens](identity/inside.md): tables, what is hashed or encrypted, the sign-in path.
+
 ## Files
 
 | File | Role |
