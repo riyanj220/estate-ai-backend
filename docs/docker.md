@@ -21,6 +21,18 @@ git clone https://github.com/riyanj220/estate-ai-frontend.git
 cd estate-ai-backend
 ```
 
+The result looks like this:
+
+```
+some-folder/
+  estate-ai-backend/     <- run the commands here
+    .env                 <- private files go here (step 2)
+    snapshot/
+    compose.app.yml
+    compose.hosted.yml
+  estate-ai-frontend/    <- built automatically; nothing to run here
+```
+
 The commands are the same in PowerShell, Command Prompt and a Linux or macOS terminal.
 
 ## 2. Add the private files
@@ -63,6 +75,8 @@ docker compose -f compose.hosted.yml up -d --build
 
 The first start downloads and builds for several minutes; later starts take seconds. Then open
 <http://localhost:3000>. In local mode, emails the site sends arrive at <http://localhost:8025>.
+
+If port 3000 is already taken, set `APP_PORT` (see Settings below).
 
 The sign-in page offers two sample accounts, an individual and an agency (`user1`, `user4`).
 

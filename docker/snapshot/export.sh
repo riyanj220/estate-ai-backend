@@ -49,4 +49,5 @@ echo "Copying the photos..."
 scripts/hosted.sh export_media --to "$PWD/snapshot/.media"
 tar -czf snapshot/media.tar.gz.part -C snapshot/.media .
 mv snapshot/media.tar.gz.part snapshot/media.tar.gz
+rm -rf snapshot/.media  # packed; the folder to share holds the two files only
 du -sh snapshot
