@@ -1,8 +1,33 @@
-# EstateAI backend
+<p align="center">
+  <img src="docs/images/logo.svg" width="80" height="80" alt="EstateAI icon">
+</p>
 
-The backend of **EstateAI**, a property marketplace for Karachi with an AI listing assistant,
-natural-language search and price estimates. Django 5.2, Python 3.12, PostgreSQL. The website is in
-[estate-ai-frontend](https://github.com/riyanj220/estate-ai-frontend).
+<h1 align="center">EstateAI Backend</h1>
+
+<p align="center">
+  <a href="#documentation">Documentation</a> &bull;
+  <a href="https://github.com/riyanj220/estate-ai-backend/issues/new?labels=bug">Report Bug</a> &bull;
+  <a href="https://github.com/riyanj220/estate-ai-backend/issues/new?labels=enhancement">Request Feature</a>
+</p>
+
+<p align="center">
+  <strong>Property in Karachi, with AI to list it, find it and price it.</strong>
+</p>
+
+<p align="center">
+  <a href="#short-version"><img src="https://img.shields.io/badge/RUN_IT-00a2ed?style=for-the-badge" alt="Run it"></a>
+  &nbsp;
+  <a href="#documentation"><img src="https://img.shields.io/badge/DOCUMENTATION-f77f00?style=for-the-badge" alt="Documentation"></a>
+  &nbsp;
+  <a href="https://github.com/riyanj220/estate-ai-frontend"><img src="https://img.shields.io/badge/WEBSITE_REPO-00a2ed?style=for-the-badge" alt="Website repository"></a>
+  &nbsp;
+  <a href="https://www.djangoproject.com/"><img src="https://img.shields.io/badge/POWERED_BY-DJANGO-black?style=for-the-badge&logo=django&logoColor=white" alt="Powered by Django"></a>
+</p>
+
+---
+
+The backend of **EstateAI**, a property marketplace: an AI assistant that writes listings from a
+chat, search in your own words or voice, and price estimates. Django 5.2, Python 3.12, PostgreSQL.
 
 ## Documentation
 
