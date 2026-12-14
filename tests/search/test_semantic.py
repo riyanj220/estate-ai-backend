@@ -1,10 +1,13 @@
 """Ranking by meaning (the stub's bag-of-words vectors stand in for the real model)."""
 
+import io
 import json
+import time
 import uuid
 from datetime import UTC, datetime
 
 import pytest
+from django.core.management import call_command
 from django.test import Client
 
 from apps.catalog import filters
@@ -145,3 +148,18 @@ def test_why_has_no_sentence_when_nothing_is_close_and_is_404_for_a_hidden_listi
     assert post({"listing_id": quiet, "meaning": "swimming pool"}).json() == {"sentence": ""}
     assert post({"listing_id": str(uuid.uuid4()), "meaning": "garden"}).status_code == 404
     assert post({"listing_id": quiet}).status_code == 400
+
+
+def test_the_backfill_waits_longer_than_a_search_does(monkeypatch):
+    """A slow computer loading the local model must not fail the first start."""
+    three()
+    quick = stub.embed
+
+    def slow(texts, *, timeout):
+        time.sleep(0.2)
+        return quick(texts, timeout=timeout)
+
+    monkeypatch.setattr(gateway, "EMBEDDING_TIMEOUT", 0.05)
+    monkeypatch.setattr(stub, "embed", slow)
+    call_command("index_listings", stdout=io.StringIO())
+    assert ListingEmbedding.objects.count() == 3

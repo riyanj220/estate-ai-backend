@@ -37,16 +37,18 @@ def cosine(a: list[float], b: list[float]) -> float:
     return dot / norm if norm else 0.0
 
 
-def _vectors(actor: Actor, texts: list[str], known) -> list[list[float]] | None:
-    result = gateway.embed(actor, [redact(t, known) for t in texts])
+def _vectors(actor: Actor, texts: list[str], known, timeout=None) -> list[list[float]] | None:
+    result = gateway.embed(actor, [redact(t, known) for t in texts], timeout=timeout)
     if not result.ok or len(result.value) != len(texts):
         return None
     return result.value
 
 
-def ensure_vectors(actor: Actor, entries, budget: int = EMBED_AT_MOST) -> dict:
+def ensure_vectors(
+    actor: Actor, entries, budget: int = EMBED_AT_MOST, timeout: float | None = None
+) -> dict:
     """{listing id: vector} for `entries`; up to `budget` missing or stale ones are made first.
-    Ones that could not be made are left out."""
+    Ones that could not be made are left out. `timeout` is for the backfill command."""
     model = gateway.embedding_model_key()
     texts = {e.listing.id: text.listing_text(e) for e in entries}
     held = store.current(texts, model)
@@ -55,7 +57,7 @@ def ensure_vectors(actor: Actor, entries, budget: int = EMBED_AT_MOST) -> dict:
     }
     todo = [i for i in texts if i not in found][:budget]
     if todo:
-        made = _vectors(actor, [texts[i] for i in todo], KnownValues())
+        made = _vectors(actor, [texts[i] for i in todo], KnownValues(), timeout)
         for listing_id, vector in zip(todo, made or [], strict=False):
             store.save(listing_id, text.text_hash(texts[listing_id]), model, vector)
             found[listing_id] = vector

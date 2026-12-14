@@ -31,6 +31,9 @@ logger = logging.getLogger("estate.ai")
 FLAG = oversight.MASTER
 MAX_AUDIO_BYTES = 2 * 1024 * 1024  # far more than a 30 second recording
 EMBEDDING_TIMEOUT = 12.0
+# A backfill command has nobody waiting, and on a slow computer loading the local model and
+# embedding a first batch take longer than a request may.
+BACKFILL_EMBEDDING_TIMEOUT = 300.0
 
 
 @dataclass(frozen=True)
@@ -269,7 +272,14 @@ def embedding_model_key() -> str:
     return f"{adapter.provider}:{getattr(adapter, 'embedding_model', adapter.model)}"
 
 
-def embed(actor: Actor, texts, *, reserved: bool = False, now: datetime | None = None) -> AiResult:
+def embed(
+    actor: Actor,
+    texts,
+    *,
+    reserved: bool = False,
+    now: datetime | None = None,
+    timeout: float | None = None,
+) -> AiResult:
     """Flagged and logged, with no per-account limit. A local embedding model needs no budget; a
     provider's counts one request against its daily budget, the open part of it unless `reserved`
     (signed-in Listing creation only)."""
@@ -286,10 +296,5 @@ def embed(actor: Actor, texts, *, reserved: bool = False, now: datetime | None =
         refused = _spend("embedding", logged, started, reserved=reserved, now=now)
         if refused:
             return refused
-    return _call(
-        "embedding",
-        logged,
-        started,
-        EMBEDDING_TIMEOUT,
-        lambda: adapter.embed(texts, timeout=EMBEDDING_TIMEOUT),
-    )
+    limit = timeout or EMBEDDING_TIMEOUT
+    return _call("embedding", logged, started, limit, lambda: adapter.embed(texts, timeout=limit))

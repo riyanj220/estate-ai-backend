@@ -8,5 +8,5 @@ fi
 echo "No snapshot: creating the sample marketplace (a few minutes)."
 python manage.py register_valuation_model
 python manage.py seed_demo_data
-python manage.py index_listings
+python manage.py index_listings || echo "Search by meaning is not indexed yet; it fills in during use."
 python manage.py rebuild_knowledge_index || echo "The assistant's knowledge index was not built."

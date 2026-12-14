@@ -26,7 +26,9 @@ class Command(BaseCommand):
         made = 0
         for start in range(0, len(entries), CHUNK):
             chunk = entries[start : start + CHUNK]
-            found = ranking.ensure_vectors(actor, chunk, budget=CHUNK)
+            found = ranking.ensure_vectors(
+                actor, chunk, budget=CHUNK, timeout=gateway.BACKFILL_EMBEDDING_TIMEOUT
+            )
             if len(found) < len(chunk):
                 raise CommandError("The embedding model could not be used; nothing more was made.")
             made += len(chunk)

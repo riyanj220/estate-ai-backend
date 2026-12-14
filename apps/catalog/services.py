@@ -284,7 +284,7 @@ def rebuild_knowledge_index(actor: Actor, *, pause: float = 0.0) -> int:
             redact(f"{p.title}. {p.text}", KnownValues())
             for _, p in passages[start : start + KNOWLEDGE_BATCH]
         ]
-        result = gateway.embed(actor, texts)
+        result = gateway.embed(actor, texts, timeout=gateway.BACKFILL_EMBEDDING_TIMEOUT)
         if not result.ok:
             raise KnowledgeIndexError(result.outcome, result.status)
         if len(result.value) != len(texts):
