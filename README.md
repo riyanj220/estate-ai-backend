@@ -65,7 +65,8 @@ together and what each module is for.
 | Quick links | |
 | --- | --- |
 | [Run everything with Docker](docs/guides/docker.md) | one command, any operating system |
-| [Deployment](docs/guides/deploy.md) | how the public site runs on Heroku and how to update it |
+| [Deployment](docs/guides/deploy.md) | how the public site runs on Heroku |
+| [Looking after the live site](docs/guides/operations.md) | updates, administrators, logs, backups, problems |
 | [Run it for development](docs/getting-started/running.md) | local database, or hosted services |
 | [Tour of the code](docs/getting-started/project-tour.md) | where things are |
 | [Testing](docs/guides/testing.md) | what to run |
