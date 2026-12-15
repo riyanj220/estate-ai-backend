@@ -1,0 +1,4 @@
+# Heroku builds the backend from the same image as the Docker package (docs/guides/deploy.md).
+build:
+  docker:
+    web: Dockerfile

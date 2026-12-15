@@ -43,7 +43,7 @@ Each module page is a short overview; its "How it works inside" section leads to
 | --- | --- |
 | [Run with Docker](guides/docker.md) | The whole application with one command |
 | [Run against hosted services](guides/hosted.md) | Supabase database and storage, real email |
-| [Deploy on free hosting](guides/deploy.md) | Vercel for the website, Azure for the backend |
+| [Deploy](guides/deploy.md) | Website and backend on Heroku |
 | [Testing](guides/testing.md) | What the tests protect and how to run them |
 | [Making common changes](guides/common-changes.md) | Add a field, a route, an AI feature |
 | [Settings](reference/settings.md) · [Commands](reference/commands.md) | Every variable and command |

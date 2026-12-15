@@ -52,7 +52,7 @@ services:
     <<: *backend
     build:
       context: .
-      dockerfile: docker/backend/Dockerfile
+      dockerfile: Dockerfile
     pull_policy: build
     command: ["python", "manage.py", "migrate", "--database=migrator"]
     depends_on:

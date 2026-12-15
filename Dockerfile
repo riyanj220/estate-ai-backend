@@ -1,4 +1,5 @@
-# The backend image of the Docker package (docs/guides/docker.md). Build context: the repository root.
+# The backend image, for the Docker package (docs/guides/docker.md) and for Heroku (heroku.yml).
+# It sits at the root because Heroku builds from the Dockerfile's own folder.
 FROM python:3.12-slim-trixie
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \
@@ -16,7 +17,8 @@ RUN useradd --system --uid 10001 --home-dir /app app \
 # The local search model (docs/search.md) is part of the image: nothing is downloaded at run time.
 ARG EMBEDDING_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 USER app
-RUN HOME=/tmp python -c "import sys; from fastembed import TextEmbedding; TextEmbedding(model_name=sys.argv[1], cache_dir='/app/.models')" "$EMBEDDING_MODEL"
+RUN HOME=/tmp python -c "import sys; from fastembed import TextEmbedding; TextEmbedding(model_name=sys.argv[1], cache_dir='/app/.models')" "$EMBEDDING_MODEL" \
+    && chmod -R a+rX /app/.models  # readable by whatever user the host runs
 USER root
 
 COPY . .

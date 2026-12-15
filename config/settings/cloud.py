@@ -1,5 +1,5 @@
-"""The public deployment on a free container host (docs/guides/deploy.md): HTTPS is terminated by
-the host, the website runs elsewhere and forwards `/api` and `/ws` here, and the database, photos
+"""The public deployment (docs/guides/deploy.md): HTTPS is terminated by
+the host, the website is its own app and forwards `/api` and `/ws` here, and the database, photos
 and mail are the hosted ones (`supabase`). Every value comes from the environment.
 
 The serving process holds only the runtime database password: migrations and jobs are run from the

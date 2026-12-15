@@ -3,7 +3,7 @@
 Configuration comes from environment variables: `.env` locally, `.env.hosted` for hosted mode.
 `.env.example` and `.env.hosted.example` are the templates.
 
-Settings modules in `config/settings/`: `base` (shared), `local`, `test`, `docker`, `hosted`, `cloud` (the [free deployment](../guides/deploy.md)), `prod`.
+Settings modules in `config/settings/`: `base` (shared), `local`, `test`, `docker`, `hosted`, `cloud` (the [public deployment](../guides/deploy.md)), `prod`.
 
 ## Core
 
