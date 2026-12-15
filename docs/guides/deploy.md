@@ -1,5 +1,23 @@
 # Deploying on Heroku
 
+The public site is <https://estate-ai-karachi-6c5404ab6aee.herokuapp.com>.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  B[Browser] -->|pages, /api, /ws| W["Website app (Next.js)\nestate-ai-karachi"]
+  W -->|/api and /ws forwarded| A["Backend app (Django, Daphne)\nestate-ai-backend"]
+  A --> D[("Supabase\nPostgreSQL")]
+  A --> P[("Supabase\nphoto storage")]
+  A --> M[Mail server]
+  A --> G[Groq and Gemini]
+```
+
+The browser only ever talks to the website, so the sign-in cookie stays on one address. Both apps
+are in Heroku's Europe region. The website is on Heroku rather than Vercel because Vercel does not
+forward the `/ws` connection to another server, which stops live chat.
+
 | Part | Runs on | Cost |
 | --- | --- | --- |
 | Backend | a Heroku app, container stack, one Eco dyno | both dynos share the flat $5 Eco plan |
@@ -57,7 +75,11 @@ heroku ps:type eco -a <website-app>
 
 ## Afterwards
 
-- **A new version:** push the repository to its Heroku app again.
+- **A new version:** commit, push to GitHub, then push the repository that changed to its own Heroku
+  app, from its own folder. A push to GitHub alone does not change the live site. If Git rejects
+  the push, check the folder; never force it.
+- **Logs:** `heroku logs --tail -a <app>`.
+- **Speed:** the database is in another region (Mumbai), so each query costs a long round trip.
 - **Sleep:** an Eco dyno sleeps after 30 idle minutes; the next visit waits for it to wake.
 - **Memory:** the local search model takes the backend to about 800 MB, above an Eco dyno's
   512 MB. Heroku lets it run on disk-backed memory (log line `R14`), which is slower, and stops it
